@@ -6,9 +6,13 @@
 
 **给系列视频选一位能一直用下去的讲解者。** 用文字描述音色，让几位候选朗读同一段话。选出喜欢的声音，再换三篇新稿，听听它是否仍然像同一个人。
 
-[English](README.en.md) · [免 GPU 开发](CONTRIBUTING.md) · [真机实测](docs/verification.md) · [报告问题](https://github.com/AIwork4me/VoiceDesignStudio/issues/new/choose)
+[English](README.en.md) · [声音案例库](voice-gallery/) · [提交样音](voice-gallery/_template/) · [免 GPU 开发](CONTRIBUTING.md) · [真机实测](docs/verification.md) · [报告问题](https://github.com/AIwork4me/VoiceDesignStudio/issues/new/choose)
 
 ![工作室第二步，三条真实候选可切换原音、逐条试听、记录反馈并复现](docs/images/casting.png)
+
+## 先听一条样音
+
+[《八分钟前的阳光》](voice-gallery/planetarium-guide/) 是一段为亲子天文馆设计的合成讲解。可以[试听 12.72 秒样音](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/planetarium-guide/sample.mp3)，也可以复制声音描述试一试。欢迎在[声音案例库](voice-gallery/)分享你的应用场景、适合的声音、描述和样音。
 
 ## 第一次启动
 

@@ -2,3 +2,5 @@
 *.bat text eol=crlf
 *.png binary
 *.jpg binary
+*.mp3 binary
+*.wav binary

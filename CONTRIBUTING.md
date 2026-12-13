@@ -2,6 +2,12 @@
 
 中文、English 都欢迎。Start with a fork and a short branch. One focused change with a reproducible check makes review easier. [Code map](docs/architecture.md) · [Hardware results](docs/verification.md) · [Security](SECURITY.md)
 
+## 分享声音 · Share a voice
+
+只贡献声音案例时，直接复制[投稿模板](voice-gallery/_template/)，填写应用场景、适合声音和完整描述，附一条公开样音即可。[网页投稿步骤与示例](voice-gallery/)支持全程在浏览器里操作。
+
+For a gallery-only PR, follow the [two-file guide](voice-gallery/) and skip the development setup below. Please confirm permission to publish the audio and script before uploading either file.
+
 ## Quick start
 
 无需显卡或模型。This environment supports drafting, the bundled example, pronunciation previews, persistence and browser tests. It keeps generation disabled. Run from the repository root with Python 3.12.
@@ -66,5 +72,5 @@ For the extra recording tests, run `--wizard` and set `$env:VDS_FIXTURE` to the 
 
 1. For a bug, capture actual and expected behavior before changing code. Add a regression check where it can observe the failure.
 2. Keep `qwen-tts==0.1.1`, model revisions and the current archive contract stable. Discuss compatibility changes in an issue first. For UI changes include a redacted screenshot and the viewport size.
-3. Record what ran, what skipped and what still needs human review. Never attach private scripts, voices, archives, caches, access tokens or raw local logs.
+3. Record what ran, what skipped and what still needs human review. Keep private scripts, private recordings, voice archives, caches, tokens and raw logs out of Git. Public preview clips belong only in the [gallery](voice-gallery/).
 4. Be specific and kind in reviews. Discuss the change, respect consent and let others reproduce your results. Contributions are offered under this project's [Apache-2.0 license](LICENSE).

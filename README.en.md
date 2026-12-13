@@ -1,10 +1,14 @@
 # Voice Design Studio
 
-[简体中文](README.md) · [Contribute without a GPU](CONTRIBUTING.md) · [Hardware results](docs/verification.md) · [Report an issue](https://github.com/AIwork4me/VoiceDesignStudio/issues/new/choose)
+[简体中文](README.md) · [Voice gallery](voice-gallery/) · [Submit a sample](voice-gallery/_template/) · [Contribute without a GPU](CONTRIBUTING.md) · [Hardware results](docs/verification.md) · [Report an issue](https://github.com/AIwork4me/VoiceDesignStudio/issues/new/choose)
 
 **Cast a narrator for an entire series.** Describe an original voice, audition multiple readings of the same script, then hear your choice read three new scripts. Keep the reference audio, transcript, pronunciation rules and listening notes together for reuse.
 
 ![The casting screen with three real candidates, playback controls and feedback](docs/images/casting.png)
+
+## Listen first
+
+[Eight Minutes of Sunlight](voice-gallery/planetarium-guide/) pairs a planetarium tour with an original Mandarin voice. [Listen to the 12.72-second synthetic sample](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/planetarium-guide/sample.mp3) or [contribute a use case, voice profile, prompt and sample](voice-gallery/).
 
 ## Run locally
 
