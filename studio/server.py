@@ -11,6 +11,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from contextlib import asynccontextmanager
 from copy import deepcopy
 
 from fastapi import FastAPI, Request
@@ -51,10 +52,8 @@ from .engine import (
 )
 from .runtime import check_version
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 PORT = int(os.getenv("VDS_PORT", "8787"))
 URL = f"http://127.0.0.1:{PORT}"
-ROOT.mkdir(exist_ok=True, parents=True)
 STATE = ROOT / "workspace.json"
 LOCK = threading.RLock()
 
@@ -64,7 +63,20 @@ def workspace():
     return dict(active=p["id"], voices={p["id"]: p}, job={})
 
 
-state = load(STATE) or workspace()
+state = None
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Only a running service may inspect or create the user's workspace.
+    global state
+    ROOT.mkdir(exist_ok=True, parents=True)
+    state = load(STATE) or workspace()
+    recover_job()
+    yield
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 
 def active():
@@ -494,9 +506,8 @@ async def change(req: Request):
             return JSONResponse(dict(error=str(e)), 400)
 
 
-def startup():
+def recover_job():
     import psutil
-    import uvicorn
 
     j = state["job"]
     if j.get("state") == "RUNNING":
@@ -510,12 +521,18 @@ def startup():
                 dict(state="FAILED", message="上次任务中断，已保留完成的音频"),
             )
         collect()
+
+
+def startup():
+    import uvicorn
+
     uvicorn.run(app, host="127.0.0.1", port=PORT, access_log=False)
 
 
 def launch():
     with socket.socket() as sock:
         if sock.connect_ex(("127.0.0.1", PORT)):
+            ROOT.mkdir(exist_ok=True, parents=True)
             log = open(ROOT / "service.log", "ab")
             subprocess.Popen(
                 [sys.executable, str(HERE / "voice_design.py")],

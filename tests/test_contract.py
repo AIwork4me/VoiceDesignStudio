@@ -1,6 +1,9 @@
 """Fast contribution checks with no GPU, weights, network services or user data."""
 
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.error
@@ -69,6 +72,21 @@ class LocalServiceTests(unittest.TestCase):
         with r:
             self.assertEqual(r.status, status)
             return json.load(r)
+
+    def test_import_does_not_open_personal_workspace(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sentinel = root / "workspace.json"
+            sentinel.write_bytes(b"unreadable private draft")
+            for location in (root, root / "missing"):
+                subprocess.run(
+                    [sys.executable, "-c", "import studio.server"],
+                    check=True,
+                    env=os.environ
+                    | {"VDS_HOME": str(location), "VDS_MODELS": str(root / "models")},
+                )
+            self.assertEqual(sentinel.read_bytes(), b"unreadable private draft")
+            self.assertEqual(list(root.iterdir()), [sentinel])
 
     def test_save_restart_and_failed_action_rollback(self):
         with tempfile.TemporaryDirectory() as tmp:

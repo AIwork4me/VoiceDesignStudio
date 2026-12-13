@@ -20,6 +20,12 @@ def main():
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         expect(page.locator("#description")).to_be_empty()
+        expect(page.locator('nav [aria-current="step"]')).to_have_count(1)
+        expect(page.locator('[data-action="design"]')).to_be_disabled()
+        if get()["runtime_error"]:
+            expect(page.locator('[data-action="prepare"]')).to_have_count(0)
+        else:
+            expect(page.locator('[data-action="prepare"]')).to_have_count(1)
         click(page, "example")
         page.select_option("#mode", "1")
         page.fill("#seed", "777")
