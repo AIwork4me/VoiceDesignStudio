@@ -1,0 +1,47 @@
+"""Chromium smoke for contributors. Never load a GPU model or contact a hub."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from playwright.sync_api import expect, sync_playwright
+
+from .browser import click, get, server, url
+
+
+def main():
+    errors = []
+    with (
+        TemporaryDirectory() as tmp,
+        server(tmp, VDS_MODELS=str(Path(tmp) / "no-models")),
+        sync_playwright() as pw,
+    ):
+        b = pw.chromium.launch()
+        page = b.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        expect(page.locator("#description")).to_be_empty()
+        click(page, "example")
+        page.select_option("#mode", "1")
+        page.fill("#seed", "777")
+        click(page, "save")
+        expect(page.locator("#seeds")).to_contain_text("777 / 778 / 779")
+        page.reload()
+        expect(page.locator("#description")).to_have_value(
+            get()["example"]["description"]
+        )
+        expect(page.locator("#preview")).to_contain_text("Ray-dee-on")
+        page.click("#library")
+        click(page, "new")
+        expect(page.locator("#description")).to_be_empty()
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+        assert len(get()["lib"]) == 2 and not get()["job"]
+        assert not errors, errors
+        b.close()
+    print(
+        "PASS browser: example, seeds, pronunciation, save, reload, new draft and mobile width"
+    )
+
+
+if __name__ == "__main__":
+    main()

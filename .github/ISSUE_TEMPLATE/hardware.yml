@@ -1,0 +1,35 @@
+name: Hardware report · 硬件实测
+description: Share a real device result, including failures.
+body:
+  - type: input
+    id: hardware
+    attributes:
+      label: OS, GPU, architecture and driver · 系统与显卡
+    validations:
+      required: true
+  - type: input
+    id: stack
+    attributes:
+      label: Commit, Python, ROCm, HIP, torch and qwen-tts
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Furthest successful check · 已通过的最后一步
+      options:
+        - No successful check yet
+        - Package installation
+        - BF16 and SDPA
+        - VoiceDesign generation
+        - Base generation
+        - Full wizard and archive round trip
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Commands and results · 命令与结果
+      description: Give durations or a redacted failure. Omit audio, credentials, private paths and raw logs.
+    validations:
+      required: true

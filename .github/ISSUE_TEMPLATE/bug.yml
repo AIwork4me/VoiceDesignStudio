@@ -1,0 +1,27 @@
+name: Bug · 问题反馈
+description: Report a reproducible problem with a synthetic example.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove private text, audio, local paths and tokens. 安全问题请按 SECURITY.md 私下报告。
+  - type: input
+    id: version
+    attributes:
+      label: Commit, OS and browser · 版本与环境
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps · 复现步骤
+      description: Start from a new draft or the F01 example if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed · 预期与实际结果
+      description: Include the step number and sanitized error message.
+    validations:
+      required: true

@@ -1,0 +1,39 @@
+# Voice Design Studio
+
+[简体中文](README.md) · [Contribute without a GPU](CONTRIBUTING.md) · [Hardware results](docs/verification.md) · [Report an issue](https://github.com/AIwork4me/VoiceDesignStudio/issues/new/choose)
+
+**Cast a narrator for an entire series.** Describe an original voice, audition multiple readings of the same script, then hear your choice read three new scripts. Keep the reference audio, transcript, pronunciation rules and listening notes together for reuse.
+
+![The casting screen with three real candidates, playback controls and feedback](docs/images/casting.png)
+
+## Run locally
+
+The interface is in Simplified Chinese. Speech generation has been tested on Windows 11 x64 with a Radeon 8060S (gfx1151), ROCm 10.2 and Python 3.12. Other GPUs remain unverified. The editor and browser tests also run [without GPU packages](CONTRIBUTING.md#quick-start).
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and a compatible AMD driver. [Download and extract the ZIP](https://github.com/AIwork4me/VoiceDesignStudio/archive/refs/heads/main.zip) or use PowerShell.
+
+```powershell
+git clone https://github.com/AIwork4me/VoiceDesignStudio.git
+cd VoiceDesignStudio
+.\setup.bat
+```
+
+Setup installs pinned dependencies in `.venv`, checks the GPU and opens [the Studio](http://127.0.0.1:8787/). Use `voice_design.bat` next time. Run `.\setup.bat --check` for diagnostics. Optional [FFmpeg](https://ffmpeg.org/download.html) on PATH enables loudness-matched audition copies. The original WAV always supplies the reference.
+
+## A guided first run
+
+1. **Describe** · Choose **使用 F01 示例** for a bilingual science script. Select **准备模型** to fetch VoiceDesign and generate three candidates.
+2. **Cast** · Compare pace, warmth and transitions between Mandarin and English. Select **我喜欢这个声音** and continue.
+3. **Keep a reference** · Fetch Base, name the voice, listen to the original and check its transcript. Confirmation triggers the first reading of a new script.
+4. **Verify** · Compare A, B and C with the reference. Check each occurrence of the sample's 32 terms and pauses. Dictionary edits invalidate only readings whose spoken text changed.
+5. **Save** · Keep a draft at any time. After listening review, save the approved version. Use **我的声音** to try fresh text or transfer a voice. Imports require fresh review.
+
+The Studio pins the official [`qwen-tts==0.1.1` Python package](https://pypi.org/project/qwen-tts/0.1.1/) and [two Qwen3-TTS model revisions](docs/verification.md) independently. VoiceDesign creates candidates from descriptions. Base uses the original WAV and transcript as context for each new script. A seed alone cannot preserve identity.
+
+## Data and privacy
+
+Setup requires network access. Model downloads are separate, about 4.6 GB each, plus space for the environment and outputs. Synthesis runs locally after preparation. Set `VDS_MODELS` to relocate `.models/` and `VDS_HOME` to relocate `voice_assets/`. Back up the entire workspace with the service stopped. Identity archives contain audio and text. Design specifications omit audio. [Read the sharing guidance](SECURITY.md).
+
+The single-user service binds to `127.0.0.1`. Set `VDS_PORT` before launch to change port 8787. Closing the browser leaves the service running. To control its lifetime, start `.\.venv\Scripts\python.exe voice_design.py` in a terminal with the port free, then press Ctrl+C to stop it.
+
+This independent community project grew out of [ROCm Visual Lab](https://github.com/AIwork4me/ROCm-Visual-Lab/tree/56e86e14c36b4ab9299132b977a232edd88e98e8) and uses [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS). The source is available under [Apache-2.0](LICENSE). Weights, external binaries and private audio are excluded.

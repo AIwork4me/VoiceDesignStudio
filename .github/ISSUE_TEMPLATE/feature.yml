@@ -1,0 +1,18 @@
+name: Improvement · 改进建议
+description: Suggest a focused improvement to the workflow.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use
+    attributes:
+      label: Where do you get stuck? · 哪一步遇到了困难？
+      description: Tell us what you were trying to do. Use made-up text.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Desired outcome · 希望如何改进？
+      description: Include a way to tell whether the change helped.
+    validations:
+      required: true
