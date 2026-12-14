@@ -22,6 +22,23 @@ const detail = (title, body) =>
   `<details><summary>${esc(title)}</summary>${body}</details>`;
 const pre = (x) =>
   `<pre>${esc(typeof x === "string" ? x : JSON.stringify(x, null, 2))}</pre>`;
+function generationInfo(r) {
+  const parts = r.parts || [r];
+  const labels = parts.map(({ trace }, i) => {
+    const q = trace?.qtt;
+    if (!q) return "";
+    const prefix = parts.length > 1 ? `第 ${i + 1} 段 · ` : "";
+    if (q.actual === "pred_graph" && q.frame_checks === 1 && q.replays > 0)
+      return prefix + "预测器图加速 · 首帧校验通过";
+    if (q.actual === "official")
+      return prefix + (q.fallbacks?.length ? "已回退到官方 GPU 路径" : "官方 GPU 路径");
+    return "";
+  });
+  const info = labels.filter(Boolean);
+  if (!info.length) return "";
+  if (Number.isFinite(r.elapsed)) info.push(`合成耗时 ${r.elapsed.toFixed(2)} 秒`);
+  return `<p>${info.join("<br>")}</p>`;
+}
 const area = (k, v, rows = 4) =>
   `<textarea id="${k}" aria-label="${k}" rows="${rows}">${esc(v)}</textarea>`;
 const audio = (id, listen = false) =>
@@ -204,7 +221,7 @@ function cast() {
           i,
         ) => `<section class="card ${choice === r.id ? "selected" : ""}"><div class="row"><b class="letter">${i < 26 ? String.fromCharCode(65 + i) : i + 1}</b><strong>候选 ${i + 1}<small>${r.seconds.toFixed(2)} 秒</small></strong></div>
  ${audio(r.id, !raw && !!r.listen)}${btn("pick", choice === r.id ? "已选择 ✓" : "我喜欢这个声音", "", "" + r.id)}
- ${r.listen ? "" : "未生成等响度副本，播放原音"}${detail("反馈与生成详情", field("note" + i, "简短反馈", p.feedback[r.id]) + btn("repeat", "复现此候选", "", r.id) + pre(r))}</section>`,
+ ${r.listen ? "" : "未生成等响度副本，播放原音"}${detail("反馈与生成详情", field("note" + i, "简短反馈", p.feedback[r.id]) + btn("repeat", "复现此候选", "", r.id) + generationInfo(r) + pre(r))}</section>`,
       )
       .join("") +
     `<div class="buttons">${btn("more", "生成更多候选") + btn("step", "调整描述", "link", 1)}</div>` +
@@ -491,7 +508,7 @@ function review() {
       ? audio(r.id) +
         detail(
           "实际朗读文本 · " + (r.mode || "单次合成"),
-          pre(r.spoken_text) + pre(r.trace || r.parts),
+          pre(r.spoken_text) + generationInfo(r) + pre(r.trace || r.parts),
         ) +
         ratings()
       : '<div class="notice">本篇待生成。可按顺序生成剩余篇目，也可以只生成本篇。</div>') +

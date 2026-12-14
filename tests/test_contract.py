@@ -64,6 +64,48 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(result.backend, "official")
             graph.assert_called_once_with(model, backend="auto")
 
+    def test_optional_predictor_profile_needs_revision_device_and_known_id(self):
+        model = object()
+        qtt = Mock()
+        qtt.platform_info.return_value = {"gfx": "gfx1152"}
+        with patch.object(runtime, "import_module") as load:
+            profile = load.return_value
+            profile.PROFILE = "860m-f2-v1"
+            runtime._auto_backend(qtt, model, None)
+            load.assert_not_called()
+            actual = runtime._auto_backend(qtt, model, "snapshot")
+            self.assertIs(actual, profile.predictor_backend.return_value)
+            profile.predictor_backend.assert_called_once_with(model, "snapshot")
+            profile.PROFILE = "future"
+            runtime._auto_backend(qtt, model, "snapshot")
+            load.side_effect = ModuleNotFoundError(name="qtt_runtime.gfx1152")
+            runtime._auto_backend(qtt, model, "snapshot")
+            load.side_effect = ModuleNotFoundError(name="dependency")
+            with self.assertRaises(ModuleNotFoundError):
+                runtime._auto_backend(qtt, model, "snapshot")
+            qtt.platform_info.return_value = {"gfx": "gfx1100"}
+            runtime._auto_backend(qtt, model, "snapshot")
+        self.assertEqual(qtt.graph_backend.call_count, 4)
+        qtt.graph_backend.assert_called_with(model, backend="auto")
+
+    def test_predictor_checks_do_not_carry_over_to_a_retry(self):
+        stats = dict(profile="860m-f2-v1", replays=0, frame_checks=0, fallbacks=[])
+        selection = SimpleNamespace(
+            backend="pred_graph", reason="test", info={}, stats=stats
+        )
+        first, retry = {}, {}
+        with runtime.capture_backend(selection, first):
+            stats.update(replays=21, frame_checks=1)
+        with runtime.capture_backend(selection, retry):
+            stats["replays"] += 1
+            stats["fallbacks"].append("first frame or RNG mismatch")
+        self.assertEqual(first["qtt"]["actual"], "pred_graph")
+        self.assertEqual(first["qtt"]["frame_checks"], 1)
+        self.assertEqual(first["qtt"]["fallbacks"], [])
+        self.assertEqual(retry["qtt"]["actual"], "official")
+        self.assertEqual(retry["qtt"]["frame_checks"], 0)
+        self.assertEqual(retry["qtt"]["replays"], 1)
+
     def test_graph_retries_stay_with_their_utterance(self):
         selection = SimpleNamespace(
             backend="rocm_graph",

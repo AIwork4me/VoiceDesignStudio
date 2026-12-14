@@ -7,6 +7,7 @@ import platform
 import re
 import time
 from contextlib import contextmanager
+from importlib import import_module
 from importlib.metadata import version
 from pathlib import Path
 
@@ -14,8 +15,21 @@ QWEN_VERSION = "0.1.1"
 QTT_VERSION = "1.1.0"
 
 
+def _auto_backend(qtt, model, revision):
+    if revision and qtt.platform_info()["gfx"] == "gfx1152":
+        try:
+            profile = import_module("qtt_runtime.gfx1152")
+        except ModuleNotFoundError as exc:
+            if exc.name != "qtt_runtime.gfx1152":
+                raise
+        else:
+            if getattr(profile, "PROFILE", None) == "860m-f2-v1":
+                return profile.predictor_backend(model, revision)
+    return qtt.graph_backend(model, backend="auto")
+
+
 @contextmanager
-def selected_backend(model):
+def selected_backend(model, revision=None):
     """Only the worker opts in. The pinned runtime owns platform admission."""
     choice = os.getenv("VDS_QTT", "off")
     if choice == "off":
@@ -29,7 +43,7 @@ def selected_backend(model):
         raise RuntimeError("请检查 qtt_runtime 安装，或设置 VDS_QTT=off") from exc
     if qtt_runtime.__version__ != QTT_VERSION:
         raise RuntimeError("需要 qtt_runtime 1.1.0")
-    with qtt_runtime.graph_backend(model, backend="auto") as selection:
+    with _auto_backend(qtt_runtime, model, revision) as selection:
         print("QTT", selection.backend, selection.reason, flush=True)
         yield selection
 
@@ -43,6 +57,7 @@ def capture_backend(selection, trace):
     stats = selection.stats
     before = len(stats.get("fallbacks", []))
     replays = stats.get("replays", 0)
+    checks = stats.get("frame_checks", 0)
     yield
     fallbacks = stats.get("fallbacks", [])[before:]
     count = stats.get("replays", 0) - replays
@@ -55,6 +70,10 @@ def capture_backend(selection, trace):
         "fallbacks": fallbacks,
         "replays": count,
     }
+    if "profile" in stats:
+        trace["qtt"].update(
+            profile=stats["profile"], frame_checks=stats["frame_checks"] - checks
+        )
 
 
 def check_version():

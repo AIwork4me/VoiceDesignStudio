@@ -210,7 +210,7 @@ def engine_session(kind, ref=None):
     MEDIA.mkdir(parents=True, exist_ok=True)
     report = ROOT / (kind + ".json")
     model = gpu_model(REVS[kind], report, MODELS)
-    with selected_backend(model) as selection:
+    with selected_backend(model, REVS[kind]) as selection:
         # Trace the selected implementation, including its official retry.
         talker = model.model.talker
         original = talker.generate
