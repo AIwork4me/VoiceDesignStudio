@@ -70,15 +70,26 @@ class RuntimeTests(unittest.TestCase):
         qtt.platform_info.return_value = {"gfx": "gfx1152"}
         with patch.object(runtime, "import_module") as load:
             profile = load.return_value
-            profile.PROFILE = "860m-f4-v1"
+            profile.PROFILE = "860m-f4-v2"
             runtime._auto_backend(qtt, model, None)
             load.assert_not_called()
             actual = runtime._auto_backend(qtt, model, "snapshot")
             self.assertIs(actual, profile.backend.return_value)
-            load.assert_called_once_with("qtt_runtime.checked_860m")
+            load.assert_called_once_with("qtt_runtime.fused_860m")
             profile.backend.assert_called_once_with(model, "snapshot")
+            profile.PROFILE = "860m-f4-v1"
+            load.side_effect = [
+                ModuleNotFoundError(name="qtt_runtime.fused_860m"),
+                profile,
+            ]
+            self.assertIs(
+                runtime._auto_backend(qtt, model, "snapshot"),
+                profile.backend.return_value,
+            )
+            load.assert_called_with("qtt_runtime.checked_860m")
             profile.PROFILE = "860m-f2-v1"
             load.side_effect = [
+                ModuleNotFoundError(name="qtt_runtime.fused_860m"),
                 ModuleNotFoundError(name="qtt_runtime.checked_860m"),
                 profile,
             ]
@@ -89,6 +100,7 @@ class RuntimeTests(unittest.TestCase):
             load.side_effect = None
             runtime._auto_backend(qtt, model, "snapshot")
             load.side_effect = [
+                ModuleNotFoundError(name="qtt_runtime.fused_860m"),
                 ModuleNotFoundError(name="qtt_runtime.checked_860m"),
                 ModuleNotFoundError(name="qtt_runtime.gfx1152"),
             ]
@@ -118,6 +130,20 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(retry["qtt"]["actual"], "official")
         self.assertEqual(retry["qtt"]["frame_checks"], 0)
         self.assertEqual(retry["qtt"]["replays"], 1)
+
+    def test_immediate_convolution_counts_are_per_utterance(self):
+        stats = dict(profile="860m-f4-v2", replays=0, frame_checks=0, immediate_convs=0)
+        selection = SimpleNamespace(
+            backend="full_graph", reason="test", info={}, stats=stats
+        )
+        for count in (8, 6, 0):
+            trace = {}
+            with runtime.capture_backend(selection, trace):
+                stats["immediate_convs"] += count
+                stats["replays"] += 28
+                stats["frame_checks"] += 1
+            self.assertEqual(trace["qtt"]["immediate_convs"], count)
+            self.assertEqual(trace["qtt"]["actual"], "full_graph")
 
     def test_graph_retries_stay_with_their_utterance(self):
         selection = SimpleNamespace(

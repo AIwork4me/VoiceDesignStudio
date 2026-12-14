@@ -24,7 +24,9 @@ def main():
           const fast = {actual: "pred_graph", frame_checks: 1, replays: 12};
           const full = {...fast, actual: "full_graph", profile: "860m-f4-v1"};
           const retry = {actual: "official", fallbacks: ["mismatch"]};
-          const parts = [fast, retry, full, {...full, frame_checks: 2}]
+          const v2 = {...full, profile: "860m-f4-v2", immediate_convs: 8};
+          const parts = [fast, retry, full, {...full, frame_checks: 2}, v2,
+                         {...v2, immediate_convs: 0}, {...v2, ...retry}]
                         .map(qtt => ({trace: {qtt}}));
           return [generationInfo({parts, elapsed: 9.9}), generationInfo({}),
                   ...[{...fast, frame_checks: 0}, {...full, frame_checks: 0},
@@ -35,6 +37,10 @@ def main():
         assert "第 2 段 · 已回退到官方 GPU 路径" in labels[0]
         assert "第 3 段 · F4 全图加速 · 首帧校验通过" in labels[0]
         assert "第 4 段 · F4 全图加速 · 首帧校验通过 · 扩容校验通过 1 次" in labels[0]
+        assert "第 5 段 · F4 全图加速 · 首帧校验通过 · 波形解码加速" in labels[0]
+        assert "第 6 段 · F4 全图加速 · 首帧校验通过<br>" in labels[0]
+        assert "第 7 段 · 已回退到官方 GPU 路径" in labels[0]
+        assert labels[0].count("波形解码加速") == 1
         assert "9.90 秒" in labels[0]
         assert labels[1:] == [""] * 6
         expect(page.locator('nav [aria-current="step"]')).to_have_count(1)

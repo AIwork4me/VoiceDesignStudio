@@ -18,6 +18,7 @@ QTT_VERSION = "1.1.0"
 def _auto_backend(qtt, model, revision):
     if revision and qtt.platform_info()["gfx"] == "gfx1152":
         for name, profile, entry in (
+            ("qtt_runtime.fused_860m", "860m-f4-v2", "backend"),
             ("qtt_runtime.checked_860m", "860m-f4-v1", "backend"),
             ("qtt_runtime.gfx1152", "860m-f2-v1", "predictor_backend"),
         ):
@@ -62,6 +63,7 @@ def capture_backend(selection, trace):
     before = len(stats.get("fallbacks", []))
     replays = stats.get("replays", 0)
     checks = stats.get("frame_checks", 0)
+    convs = stats.get("immediate_convs", 0)
     yield
     fallbacks = stats.get("fallbacks", [])[before:]
     count = stats.get("replays", 0) - replays
@@ -78,6 +80,8 @@ def capture_backend(selection, trace):
         trace["qtt"].update(
             profile=stats["profile"], frame_checks=stats["frame_checks"] - checks
         )
+    if "immediate_convs" in stats:
+        trace["qtt"]["immediate_convs"] = stats["immediate_convs"] - convs
 
 
 def check_version():

@@ -30,7 +30,7 @@ function generationInfo(r) {
     const prefix = parts.length > 1 ? `第 ${i + 1} 段 · ` : "";
     if (
       q.actual === "full_graph" &&
-      q.profile === "860m-f4-v1" &&
+      ["860m-f4-v1", "860m-f4-v2"].includes(q.profile) &&
       Number.isInteger(q.frame_checks) &&
       q.frame_checks > 0 &&
       q.replays >= q.frame_checks &&
@@ -39,7 +39,10 @@ function generationInfo(r) {
       return (
         prefix +
         "F4 全图加速 · 首帧校验通过" +
-        (q.frame_checks > 1 ? ` · 扩容校验通过 ${q.frame_checks - 1} 次` : "")
+        (q.frame_checks > 1 ? ` · 扩容校验通过 ${q.frame_checks - 1} 次` : "") +
+        (q.profile === "860m-f4-v2" && q.immediate_convs > 0
+          ? " · 波形解码加速"
+          : "")
       );
     if (q.actual === "pred_graph" && q.frame_checks === 1 && q.replays > 0)
       return prefix + "预测器图加速 · 首帧校验通过";
