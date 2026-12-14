@@ -6,10 +6,55 @@ import os
 import platform
 import re
 import time
+from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
 
 QWEN_VERSION = "0.1.1"
+QTT_VERSION = "1.1.0"
+
+
+@contextmanager
+def selected_backend(model):
+    """Only the worker opts in. The pinned runtime owns platform admission."""
+    choice = os.getenv("VDS_QTT", "off")
+    if choice == "off":
+        yield None
+        return
+    if choice != "auto":
+        raise ValueError("VDS_QTT 只支持 auto 或 off")
+    try:
+        import qtt_runtime
+    except ImportError as exc:
+        raise RuntimeError("请检查 qtt_runtime 安装，或设置 VDS_QTT=off") from exc
+    if qtt_runtime.__version__ != QTT_VERSION:
+        raise RuntimeError("需要 qtt_runtime 1.1.0")
+    with qtt_runtime.graph_backend(model, backend="auto") as selection:
+        print("QTT", selection.backend, selection.reason, flush=True)
+        yield selection
+
+
+@contextmanager
+def capture_backend(selection, trace):
+    """Account for fallbacks per utterance, even when a graph is reused."""
+    if selection is None:
+        yield
+        return
+    stats = selection.stats
+    before = len(stats.get("fallbacks", []))
+    replays = stats.get("replays", 0)
+    yield
+    fallbacks = stats.get("fallbacks", [])[before:]
+    count = stats.get("replays", 0) - replays
+    trace["qtt"] = {
+        "version": QTT_VERSION,
+        "selected": selection.backend,
+        "actual": selection.backend if count and not fallbacks else "official",
+        "reason": selection.reason,
+        "platform": selection.info,
+        "fallbacks": fallbacks,
+        "replays": count,
+    }
 
 
 def check_version():

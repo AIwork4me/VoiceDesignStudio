@@ -16,17 +16,19 @@
 
 ## 第一次启动
 
-**已实测** Windows 11 x64、AMD Radeon 8060S（gfx1151）、ROCm 10.2、Python 3.12。其他显卡尚待验证。合成需要 ROCm GPU。只想试界面或参与开发，可以直接走[轻量环境](CONTRIBUTING.md#quick-start)。
+**已实测** Windows 11 x64、ROCm 10.2、Python 3.12。Radeon 8060S（gfx1151）已完成向导验证，Radeon 860M（gfx1152）已运行 VoiceDesign 合成。合成需要 ROCm GPU。只想试界面或参与开发，可以直接走[轻量环境](CONTRIBUTING.md#quick-start)。
 
 1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，确认已安装适配的 AMD 驱动。
 2. [下载 ZIP](https://github.com/AIwork4me/VoiceDesignStudio/archive/refs/heads/main.zip) 并完整解压到可写目录，或通过 Git 获取源码。
-3. 双击 **`setup.bat`**。它会在项目内创建 Python 环境、安装固定依赖、检查 GPU 并打开 [本机工作室](http://127.0.0.1:8787/)。以后双击 **`voice_design.bat`** 即可。
+3. 8060S 双击 **`setup.bat`**。860M 在 PowerShell 中运行 **`.\setup.bat gfx1152`**。安装脚本会在项目内创建 Python 环境、安装固定依赖、检查 GPU 并打开 [本机工作室](http://127.0.0.1:8787/)。以后双击 **`voice_design.bat`** 即可。
 
 ```powershell
 git clone https://github.com/AIwork4me/VoiceDesignStudio.git
 cd VoiceDesignStudio
-.\setup.bat
+# 根据显卡选择上面的安装命令
 ```
+
+[查看本机工作区设置、可选 QTT 运行时和实际执行路径](docs/amd-runtime.md)。
 
 首次安装需要联网。两个模型各约 4.6 GB，另需 Python 环境与输出空间。安装脚本不改显卡驱动。模型在工作室内分别确认下载，准备好后可以离线合成。安装 [FFmpeg](https://ffmpeg.org/download.html) 并加入 PATH 可启用等响度试听，缺少时播放原音。
 
@@ -50,7 +52,7 @@ cd VoiceDesignStudio
 | `.models/` · `VDS_MODELS` | 模型缓存，可放在另一块磁盘。 |
 | `127.0.0.1:8787` · `VDS_PORT` | 本机单用户服务。端口冲突时先在 PowerShell 运行 `$env:VDS_PORT="8790"`，再运行 `.\voice_design.bat`。 |
 
-- 启动失败时运行 `.\setup.bat --check` 获取诊断。检查 `voice_assets/service.log` 或打开随附的 [启动帮助](docs/startup.html)。
+- 启动失败时在对应安装命令末尾加上 `--check` 获取诊断。检查 `voice_assets/service.log` 或打开随附的 [启动帮助](docs/startup.html)。
 - 关闭浏览器后后台服务仍会运行。若希望手动停止，请从服务未启动的状态运行 `.\.venv\Scripts\python.exe voice_design.py`，然后在终端按 Ctrl+C。
 - 身份包含原音、样本、文本和评审。只分享有权分享的内容，导入后需要重新听审。只想分享设计时可导出不含音频的设计规格。请阅读[安全与隐私说明](SECURITY.md)。
 

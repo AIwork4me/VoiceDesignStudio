@@ -8,8 +8,10 @@ import tempfile
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import nullcontext
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from studio import domain, engine, runtime
 
@@ -18,9 +20,18 @@ from .browser import get, server, url
 
 class RuntimeTests(unittest.TestCase):
     def test_library_pin(self):
-        pins = (
-            (engine.HERE / "requirements/windows-gfx1151.txt").read_text().splitlines()
-        )
+        folder = engine.HERE / "requirements"
+        pins = (folder / "windows-common.txt").read_text().splitlines()
+        for gfx in ("gfx1151", "gfx1152"):
+            self.assertEqual(
+                (folder / f"windows-{gfx}.txt").read_text().splitlines(),
+                [
+                    "-r windows-common.txt",
+                    f"amd-torch-device-{gfx}==2.14.0+rocm10.2.0",
+                    f"rocm-sdk-device-{gfx}==10.2.0",
+                ],
+            )
+            self.assertFalse(any(gfx in line for line in pins))
         self.assertEqual(
             [s for s in pins if s.startswith("qwen-tts")], ["qwen-tts==0.1.1"]
         )
@@ -30,6 +41,50 @@ class RuntimeTests(unittest.TestCase):
             self.assertRaises(RuntimeError),
         ):
             runtime.check_version()
+
+    def test_backend_is_optional_and_only_auto_can_install(self):
+        model = object()
+        graph = Mock()
+        module = SimpleNamespace(__version__="1.1.0", graph_backend=graph)
+        with (
+            patch.dict(os.environ, VDS_QTT="off"),
+            patch.dict(sys.modules, qtt_runtime=module),
+        ):
+            with runtime.selected_backend(model) as result:
+                self.assertIsNone(result)
+            os.environ["VDS_QTT"] = "rocm_graph"
+            with self.assertRaises(ValueError), runtime.selected_backend(model):
+                pass
+            graph.assert_not_called()
+            os.environ["VDS_QTT"] = "auto"
+            graph.return_value = nullcontext(
+                SimpleNamespace(backend="official", reason="unverified")
+            )
+            with runtime.selected_backend(model) as result:
+                self.assertEqual(result.backend, "official")
+            graph.assert_called_once_with(model, backend="auto")
+
+    def test_graph_retries_stay_with_their_utterance(self):
+        selection = SimpleNamespace(
+            backend="rocm_graph",
+            reason="test",
+            info={},
+            stats={"fallbacks": [], "replays": 0},
+        )
+        a, b, c = {}, {}, {}
+        with runtime.capture_backend(selection, a):
+            selection.stats["replays"] += 3
+            selection.stats["fallbacks"].append("capacity")
+        with runtime.capture_backend(selection, b):
+            selection.stats["replays"] += 12
+        with runtime.capture_backend(selection, c):
+            pass
+        self.assertEqual(a["qtt"]["actual"], "official")
+        self.assertEqual(a["qtt"]["fallbacks"], ["capacity"])
+        self.assertEqual(b["qtt"]["actual"], "rocm_graph")
+        self.assertEqual(b["qtt"]["replays"], 12)
+        self.assertEqual(b["qtt"]["fallbacks"], [])
+        self.assertEqual(c["qtt"]["actual"], "official")
 
     def test_seed_and_count_limits(self):
         for k, x in (("count", 6), ("seed", 2**32), ("seed", True), ("seed", -1)):

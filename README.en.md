@@ -12,17 +12,18 @@
 
 ## Run locally
 
-The interface is in Simplified Chinese. Speech generation has been tested on Windows 11 x64 with a Radeon 8060S (gfx1151), ROCm 10.2 and Python 3.12. Other GPUs remain unverified. The editor and browser tests also run [without GPU packages](CONTRIBUTING.md#quick-start).
+The interface is in Simplified Chinese. Windows 11 x64 testing with ROCm 10.2 and Python 3.12 covers the wizard on Radeon 8060S (gfx1151) and VoiceDesign synthesis on Radeon 860M (gfx1152). The editor and browser tests also run [without GPU packages](CONTRIBUTING.md#quick-start).
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and a compatible AMD driver. [Download and extract the ZIP](https://github.com/AIwork4me/VoiceDesignStudio/archive/refs/heads/main.zip) or use PowerShell.
 
 ```powershell
 git clone https://github.com/AIwork4me/VoiceDesignStudio.git
 cd VoiceDesignStudio
-.\setup.bat
+# For Radeon 8060S run .\setup.bat
+# For Radeon 860M run .\setup.bat gfx1152
 ```
 
-Setup installs pinned dependencies in `.venv`, checks the GPU and opens [the Studio](http://127.0.0.1:8787/). Use `voice_design.bat` next time. Run `.\setup.bat --check` for diagnostics. Optional [FFmpeg](https://ffmpeg.org/download.html) on PATH enables loudness-matched audition copies. The original WAV always supplies the reference.
+Setup installs pinned dependencies in `.venv`, checks the GPU and opens [the Studio](http://127.0.0.1:8787/). Use `voice_design.bat` next time. Append `--check` to your setup command for diagnostics. The [optional QTT runtime](docs/amd-runtime.md) selects official ROCm inference on the 860M. Optional [FFmpeg](https://ffmpeg.org/download.html) on PATH enables loudness-matched audition copies. The original WAV always supplies the reference.
 
 ## A guided first run
 

@@ -8,9 +8,18 @@ import secrets
 import shutil
 import subprocess
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
-from .runtime import gpu_model, load, rewrite, save, sha
+from .runtime import (
+    capture_backend,
+    gpu_model,
+    load,
+    rewrite,
+    save,
+    selected_backend,
+    sha,
+)
 
 HERE = Path(__file__).resolve().parent.parent
 ROOT = Path(os.getenv("VDS_HOME", HERE / "voice_assets")).resolve()
@@ -196,15 +205,29 @@ def normalize(r):
     return info
 
 
+@contextmanager
+def engine_session(kind, ref=None):
+    MEDIA.mkdir(parents=True, exist_ok=True)
+    report = ROOT / (kind + ".json")
+    model = gpu_model(REVS[kind], report, MODELS)
+    with selected_backend(model) as selection:
+        # Trace the selected implementation, including its official retry.
+        talker = model.model.talker
+        original = talker.generate
+        try:
+            yield Engine(kind, ref, model, load(report), selection)
+        finally:
+            talker.generate = original
+
+
 class Engine:
-    def __init__(self, kind, ref=None):
+    def __init__(self, kind, ref, model, host, selection):
         import torch
 
-        MEDIA.mkdir(parents=True, exist_ok=True)
         self.kind = kind
-        report = ROOT / (kind + ".json")
-        self.model = gpu_model(REVS[kind], report, MODELS)
-        self.host = load(report)
+        self.model = model
+        self.host = host
+        self.selection = selection
         talker = self.model.model.talker
         self.host.update(
             model=IDS[kind],
@@ -221,7 +244,7 @@ class Engine:
                 f"输入已保存。上下文 {n} + 生成预算 {kw['max_new_tokens']} 超过 {self.host['context']} tokens，请缩短或分段",
             )
             out = original(**kw)
-            self.trace = dict(
+            self.trace.update(
                 input_tokens=n,
                 generated_tokens=out.sequences.shape[-1],
                 eos=out.sequences[0, -1].item() == talker.config.codec_eos_token_id,
@@ -259,20 +282,22 @@ class Engine:
         torch.cuda.reset_peak_memory_stats()
         t = time.perf_counter()
         text = s["spoken_text"]
-        if self.ref:
-            require(
-                text.strip() != self.ref["transcript"].strip(),
-                "请用与参考录音不同的新文案",
-            )
-            wavs, sr = self.model.generate_voice_clone(
-                text=text, voice_clone_prompt=self.prompt, **cfg
-            )
-        else:
-            label(s["description"])
-            wavs, sr = self.model.generate_voice_design(
-                text=text, instruct=s["description"], **cfg
-            )
-            self.trace["instruct_sha256"] = hash_text(s["description"])
+        self.trace = {}
+        with capture_backend(self.selection, self.trace):
+            if self.ref:
+                require(
+                    text.strip() != self.ref["transcript"].strip(),
+                    "请用与参考录音不同的新文案",
+                )
+                wavs, sr = self.model.generate_voice_clone(
+                    text=text, voice_clone_prompt=self.prompt, **cfg
+                )
+            else:
+                label(s["description"])
+                wavs, sr = self.model.generate_voice_design(
+                    text=text, instruct=s["description"], **cfg
+                )
+                self.trace["instruct_sha256"] = hash_text(s["description"])
         torch.cuda.synchronize()
         elapsed = time.perf_counter() - t
         self.model.check_device()
@@ -301,6 +326,45 @@ class Engine:
             "未检测到结束标记，疑似截断。请缩短或按段重试。记录 " + r["id"],
         )
         return r
+
+
+def generate_items(m, folder, job, stage, checkpoint):
+    for i, item in enumerate(job["items"]):
+        checkpoint()
+        stage(f"正在生成{job['title']} {i + 1}/{len(job['items'])}")
+        if item.get("segment"):
+            import numpy as np
+            import soundfile as sf
+
+            pieces = re.findall(
+                r".+?(?:\n+|(?<=。)(?=.{200})|\Z)",
+                item["display_text"],
+                re.DOTALL,
+            )
+            require(
+                "".join(pieces) == item["display_text"] and len(pieces) > 1,
+                "请用换行标出自然段",
+            )
+            parts = []
+            waves = []
+            for n, t in enumerate(pieces):
+                checkpoint()
+                stage(f"按段合成 {n + 1}/{len(pieces)}")
+                p = m.generate(item | spec(t, item["dictionary"]))
+                p["start_sample"] = sum(map(len, waves))
+                parts.append(p)
+                waves.append(sf.read(verify(p))[0])
+            r = record(np.concatenate(waves), parts[0]["rate"]) | item
+            r.update(
+                parts=parts,
+                host=m.host,
+                elapsed=sum(x["elapsed"] for x in parts),
+                mode="segmented synthesis",
+            )
+            save(path(r["id"], ".json"), r)
+        else:
+            r = m.generate(item)
+        save(folder / f"{i}.json", r)
 
 
 def worker(folder):
@@ -343,43 +407,8 @@ def worker(folder):
                 + " 模型"
                 + ("并重建声音身份" if job.get("ref") else "")
             )
-            m = Engine(kind, job.get("ref"))
-            for i, item in enumerate(job["items"]):
-                checkpoint()
-                stage(f"正在生成{job['title']} {i + 1}/{len(job['items'])}")
-                if item.get("segment"):
-                    import numpy as np
-                    import soundfile as sf
-
-                    pieces = re.findall(
-                        r".+?(?:\n+|(?<=。)(?=.{200})|\Z)",
-                        item["display_text"],
-                        re.DOTALL,
-                    )
-                    require(
-                        "".join(pieces) == item["display_text"] and len(pieces) > 1,
-                        "请用换行标出自然段",
-                    )
-                    parts = []
-                    waves = []
-                    for n, t in enumerate(pieces):
-                        checkpoint()
-                        stage(f"按段合成 {n + 1}/{len(pieces)}")
-                        p = m.generate(item | spec(t, item["dictionary"]))
-                        p["start_sample"] = sum(map(len, waves))
-                        parts.append(p)
-                        waves.append(sf.read(verify(p))[0])
-                    r = record(np.concatenate(waves), parts[0]["rate"]) | item
-                    r.update(
-                        parts=parts,
-                        host=m.host,
-                        elapsed=sum(x["elapsed"] for x in parts),
-                        mode="segmented synthesis",
-                    )
-                    save(path(r["id"], ".json"), r)
-                else:
-                    r = m.generate(item)
-                save(folder / f"{i}.json", r)
+            with engine_session(kind, job.get("ref")) as m:
+                generate_items(m, folder, job, stage, checkpoint)
         save(folder / "end.json", dict(state="DONE", message="已完成"))
     except InterruptedError as e:
         save(folder / "end.json", dict(state="CANCELLED", message=str(e)))
