@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Reproduce the checks](../CONTRIBUTING.md#test-speech-generation) · [CI](https://github.com/AIwork4me/VoiceDesignStudio/actions/workflows/ci.yml)
 
-For Radeon 860M (gfx1152), see the [optional runtime setup](amd-runtime.md) and the [predictor checks and timings in Qwen3-TTS-ROCm](https://github.com/AIwork4me/Qwen3-TTS-ROCm/tree/research/windows-gfx1152-studio/research/QTT-GRAPH-1.1/evidence/gfx1152-f2). The following wizard results use the 8060S.
+For Radeon 860M (gfx1152), see the [optional runtime setup](amd-runtime.md) and the [F4 parity, speed and fallback tests in Qwen3-TTS-ROCm](https://github.com/AIwork4me/Qwen3-TTS-ROCm/tree/research/windows-gfx1152-studio/research/QTT-GRAPH-1.1/evidence/gfx1152-f4). The following wizard results use the 8060S.
 
 ### Reference stack
 

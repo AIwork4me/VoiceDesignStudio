@@ -17,14 +17,18 @@ QTT_VERSION = "1.1.0"
 
 def _auto_backend(qtt, model, revision):
     if revision and qtt.platform_info()["gfx"] == "gfx1152":
-        try:
-            profile = import_module("qtt_runtime.gfx1152")
-        except ModuleNotFoundError as exc:
-            if exc.name != "qtt_runtime.gfx1152":
-                raise
-        else:
-            if getattr(profile, "PROFILE", None) == "860m-f2-v1":
-                return profile.predictor_backend(model, revision)
+        for name, profile, entry in (
+            ("qtt_runtime.checked_860m", "860m-f4-v1", "backend"),
+            ("qtt_runtime.gfx1152", "860m-f2-v1", "predictor_backend"),
+        ):
+            try:
+                module = import_module(name)
+            except ModuleNotFoundError as exc:
+                if exc.name != name:
+                    raise
+                continue
+            if getattr(module, "PROFILE", None) == profile:
+                return getattr(module, entry)(model, revision)
     return qtt.graph_backend(model, backend="auto")
 
 

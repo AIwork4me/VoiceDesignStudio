@@ -23,7 +23,7 @@ cd VoiceDesignStudio
 # For Radeon 860M run .\setup.bat gfx1152
 ```
 
-Setup installs pinned dependencies in `.venv`, checks the GPU and opens [the Studio](http://127.0.0.1:8787/). Use `voice_design.bat` next time. Append `--check` to your setup command for diagnostics. The [optional QTT runtime and 860M extension](docs/amd-runtime.md) support predictor-only replay with a first-frame check and an official GPU retry. Optional [FFmpeg](https://ffmpeg.org/download.html) on PATH enables loudness-matched audition copies. The original WAV always supplies the reference.
+Setup installs pinned dependencies in `.venv`, checks the GPU and opens [the Studio](http://127.0.0.1:8787/). Use `voice_design.bat` next time. Append `--check` to your setup command for diagnostics. The [optional QTT runtime and 860M extension](docs/amd-runtime.md) support F4 full-graph replay with a check on the first frame and each cache expansion, plus a full official GPU retry on mismatch. Optional [FFmpeg](https://ffmpeg.org/download.html) on PATH enables loudness-matched audition copies. The original WAV always supplies the reference.
 
 ## A guided first run
 

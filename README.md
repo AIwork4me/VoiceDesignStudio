@@ -16,7 +16,7 @@
 
 ## 第一次启动
 
-**已实测** Windows 11 x64、ROCm 10.2、Python 3.12。Radeon 8060S（gfx1151）已完成向导验证，Radeon 860M（gfx1152）已运行 VoiceDesign 和 Base 合成，可选用[带首帧校验的预测器加速](docs/amd-runtime.md)。合成需要 ROCm GPU。只想试界面或参与开发，可以直接走[轻量环境](CONTRIBUTING.md#quick-start)。
+**已实测** Windows 11 x64、ROCm 10.2、Python 3.12。Radeon 8060S（gfx1151）已完成向导验证，Radeon 860M（gfx1152）已运行 VoiceDesign 和 Base 合成，可选用[带首帧和扩容校验的 F4 全图加速](docs/amd-runtime.md)。合成需要 ROCm GPU。只想试界面或参与开发，可以直接走[轻量环境](CONTRIBUTING.md#quick-start)。
 
 1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，确认已安装适配的 AMD 驱动。
 2. [下载 ZIP](https://github.com/AIwork4me/VoiceDesignStudio/archive/refs/heads/main.zip) 并完整解压到可写目录，或通过 Git 获取源码。

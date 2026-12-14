@@ -64,21 +64,34 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(result.backend, "official")
             graph.assert_called_once_with(model, backend="auto")
 
-    def test_optional_predictor_profile_needs_revision_device_and_known_id(self):
+    def test_optional_profiles_need_revision_device_and_known_id(self):
         model = object()
         qtt = Mock()
         qtt.platform_info.return_value = {"gfx": "gfx1152"}
         with patch.object(runtime, "import_module") as load:
             profile = load.return_value
-            profile.PROFILE = "860m-f2-v1"
+            profile.PROFILE = "860m-f4-v1"
             runtime._auto_backend(qtt, model, None)
             load.assert_not_called()
+            actual = runtime._auto_backend(qtt, model, "snapshot")
+            self.assertIs(actual, profile.backend.return_value)
+            load.assert_called_once_with("qtt_runtime.checked_860m")
+            profile.backend.assert_called_once_with(model, "snapshot")
+            profile.PROFILE = "860m-f2-v1"
+            load.side_effect = [
+                ModuleNotFoundError(name="qtt_runtime.checked_860m"),
+                profile,
+            ]
             actual = runtime._auto_backend(qtt, model, "snapshot")
             self.assertIs(actual, profile.predictor_backend.return_value)
             profile.predictor_backend.assert_called_once_with(model, "snapshot")
             profile.PROFILE = "future"
+            load.side_effect = None
             runtime._auto_backend(qtt, model, "snapshot")
-            load.side_effect = ModuleNotFoundError(name="qtt_runtime.gfx1152")
+            load.side_effect = [
+                ModuleNotFoundError(name="qtt_runtime.checked_860m"),
+                ModuleNotFoundError(name="qtt_runtime.gfx1152"),
+            ]
             runtime._auto_backend(qtt, model, "snapshot")
             load.side_effect = ModuleNotFoundError(name="dependency")
             with self.assertRaises(ModuleNotFoundError):

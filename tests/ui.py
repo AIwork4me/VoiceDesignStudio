@@ -22,15 +22,21 @@ def main():
         expect(page.locator("#description")).to_be_empty()
         labels = page.evaluate("""() => {
           const fast = {actual: "pred_graph", frame_checks: 1, replays: 12};
+          const full = {...fast, actual: "full_graph", profile: "860m-f4-v1"};
           const retry = {actual: "official", fallbacks: ["mismatch"]};
-          const parts = [fast, retry].map(qtt => ({trace: {qtt}}));
+          const parts = [fast, retry, full, {...full, frame_checks: 2}]
+                        .map(qtt => ({trace: {qtt}}));
           return [generationInfo({parts, elapsed: 9.9}), generationInfo({}),
-                  generationInfo({trace: {qtt: {...fast, frame_checks: 0}}})];
+                  ...[{...fast, frame_checks: 0}, {...full, frame_checks: 0},
+                      {...full, profile: "unknown"}, {...full, fallbacks: ["error"]},
+                      {...full, replays: 0}].map(qtt => generationInfo({trace: {qtt}}))];
         }""")
         assert "第 1 段 · 预测器图加速 · 首帧校验通过" in labels[0]
         assert "第 2 段 · 已回退到官方 GPU 路径" in labels[0]
+        assert "第 3 段 · F4 全图加速 · 首帧校验通过" in labels[0]
+        assert "第 4 段 · F4 全图加速 · 首帧校验通过 · 扩容校验通过 1 次" in labels[0]
         assert "9.90 秒" in labels[0]
-        assert labels[1:] == ["", ""]
+        assert labels[1:] == [""] * 6
         expect(page.locator('nav [aria-current="step"]')).to_have_count(1)
         expect(page.locator('[data-action="design"]')).to_be_disabled()
         if get()["runtime_error"]:

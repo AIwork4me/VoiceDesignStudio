@@ -28,6 +28,19 @@ function generationInfo(r) {
     const q = trace?.qtt;
     if (!q) return "";
     const prefix = parts.length > 1 ? `第 ${i + 1} 段 · ` : "";
+    if (
+      q.actual === "full_graph" &&
+      q.profile === "860m-f4-v1" &&
+      Number.isInteger(q.frame_checks) &&
+      q.frame_checks > 0 &&
+      q.replays >= q.frame_checks &&
+      !q.fallbacks?.length
+    )
+      return (
+        prefix +
+        "F4 全图加速 · 首帧校验通过" +
+        (q.frame_checks > 1 ? ` · 扩容校验通过 ${q.frame_checks - 1} 次` : "")
+      );
     if (q.actual === "pred_graph" && q.frame_checks === 1 && q.replays > 0)
       return prefix + "预测器图加速 · 首帧校验通过";
     if (q.actual === "official")
