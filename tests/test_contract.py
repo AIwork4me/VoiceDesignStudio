@@ -65,7 +65,7 @@ class RuntimeTests(unittest.TestCase):
             graph.assert_called_once_with(model, backend="auto")
 
     def test_optional_profiles_need_revision_device_and_known_id(self):
-        model = object()
+        model = SimpleNamespace(model=SimpleNamespace(tts_model_type="base"))
         qtt = Mock()
         qtt.platform_info.return_value = {"gfx": "gfx1152"}
         with patch.object(runtime, "import_module") as load:
@@ -112,6 +112,31 @@ class RuntimeTests(unittest.TestCase):
             runtime._auto_backend(qtt, model, "snapshot")
         self.assertEqual(qtt.graph_backend.call_count, 4)
         qtt.graph_backend.assert_called_with(model, backend="auto")
+
+    def test_casting_never_installs_an_860m_talker_graph(self):
+        model = SimpleNamespace(model=SimpleNamespace(tts_model_type="voice_design"))
+        qtt = Mock()
+        qtt.platform_info.return_value = {"gfx": "gfx1152"}
+        with patch.object(runtime, "import_module") as load:
+            load.return_value.PROFILE = "860m-f2-v1"
+            choice = runtime._auto_backend(qtt, model, "snapshot")
+            self.assertIs(choice, load.return_value.predictor_backend.return_value)
+            load.assert_called_once_with("qtt_runtime.gfx1152")
+            load.side_effect = ModuleNotFoundError(name="qtt_runtime.gfx1152")
+            runtime._auto_backend(qtt, model, "snapshot")
+            qtt.graph_backend.assert_called_once_with(model, backend="official")
+
+    def test_audition_control_bypasses_optional_runtime(self):
+        with (
+            patch.dict(os.environ, VDS_QTT="auto"),
+            patch.dict(sys.modules, qtt_runtime=None),
+        ):
+            trace = {}
+            with runtime.selected_backend(object(), accelerate=False) as selection:
+                with runtime.capture_backend(selection, trace):
+                    pass
+            self.assertEqual(trace["qtt"]["actual"], "official")
+            self.assertFalse(trace["qtt"]["fallbacks"])
 
     def test_predictor_checks_do_not_carry_over_to_a_retry(self):
         stats = dict(profile="860m-f2-v1", replays=0, frame_checks=0, fallbacks=[])
@@ -223,6 +248,23 @@ class LocalServiceTests(unittest.TestCase):
                 )
             self.assertEqual(sentinel.read_bytes(), b"unreadable private draft")
             self.assertEqual(list(root.iterdir()), [sentinel])
+
+    def test_acceleration_switch_preserves_draft_and_respects_host_opt_in(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with server(folder, VDS_QTT="auto"):
+                self.assertTrue(get()["acceleration"])
+                draft = get()["p"]
+                self.post(dict(action="acceleration", enabled="false"), 400)
+                self.post(dict(action="acceleration", enabled=False))
+                self.assertFalse(get()["acceleration"])
+                self.assertEqual(get()["p"], draft)
+            with server(folder, VDS_QTT="auto"):
+                self.assertFalse(get()["acceleration"])
+                self.post(dict(action="acceleration", enabled=True))
+                self.assertTrue(get()["acceleration"])
+            with server(folder, VDS_QTT="off"):
+                self.assertIsNone(get()["acceleration"])
+                self.post(dict(action="acceleration", enabled=True), 400)
 
     def test_save_restart_and_failed_action_rollback(self):
         with tempfile.TemporaryDirectory() as tmp:

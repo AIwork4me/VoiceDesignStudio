@@ -12,7 +12,7 @@ def main():
     errors = []
     with (
         TemporaryDirectory() as tmp,
-        server(tmp, VDS_MODELS=str(Path(tmp) / "no-models")),
+        server(tmp, VDS_MODELS=str(Path(tmp) / "no-models"), VDS_QTT="auto"),
         sync_playwright() as pw,
     ):
         b = pw.chromium.launch()
@@ -20,6 +20,15 @@ def main():
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         expect(page.locator("#description")).to_be_empty()
+        auto = page.get_by_role("button", name="自动加速")
+        control = page.get_by_role("button", name="官方对照")
+        expect(auto).to_have_attribute("aria-pressed", "true")
+        control.click()
+        expect(control).to_have_attribute("aria-pressed", "true")
+        page.reload()
+        expect(control).to_have_attribute("aria-pressed", "true")
+        auto.click()
+        expect(auto).to_have_attribute("aria-pressed", "true")
         labels = page.evaluate("""() => {
           const fast = {actual: "pred_graph", frame_checks: 1, replays: 12};
           const full = {...fast, actual: "full_graph", profile: "860m-f4-v1"};

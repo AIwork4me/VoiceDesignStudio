@@ -181,6 +181,29 @@ def record(samples, sr):
     return dict(id=id, **info)
 
 
+def pcm_hash(samples):
+    import numpy as np
+
+    return hashlib.sha256(
+        np.ascontiguousarray(samples, dtype="<f4").tobytes()
+    ).hexdigest()
+
+
+def compare_original(source, digest, rate):
+    """Compare the original float samples, independent of WAV headers and listen copies."""
+    import soundfile as sf
+
+    try:
+        samples, sr = sf.read(verify(source), dtype="float32")
+    except (OSError, ValueError, RuntimeError):
+        return "unavailable"
+    return (
+        "identical"
+        if rate == sr and samples.ndim == 1 and pcm_hash(samples) == digest
+        else "different"
+    )
+
+
 def normalize(r):
     ff = (
         str(HERE / ".tools" / "ffmpeg.exe")
@@ -206,24 +229,49 @@ def normalize(r):
 
 
 @contextmanager
-def engine_session(kind, ref=None):
+def engine_session(kind, ref=None, *, accelerate=True):
     MEDIA.mkdir(parents=True, exist_ok=True)
     report = ROOT / (kind + ".json")
     model = gpu_model(REVS[kind], report, MODELS)
-    with selected_backend(model, REVS[kind]) as selection:
+    # Encode Base ICL on the official path before any asynchronous graph or
+    # decoder setup. Keep a single shared prompt for the batch.
+    host = load(report)
+    prompt = prepare_prompt(model, ref, host) if ref else None
+    with selected_backend(model, REVS[kind], accelerate=accelerate) as selection:
         # Trace the selected implementation, including its official retry.
         talker = model.model.talker
         original = talker.generate
         try:
-            yield Engine(kind, ref, model, load(report), selection)
+            yield Engine(kind, ref, model, host, selection, prompt)
         finally:
             talker.generate = original
 
 
-class Engine:
-    def __init__(self, kind, ref, model, host, selection):
-        import torch
+def prepare_prompt(model, ref, host):
+    import torch
 
+    require(
+        ref["host"]["revision"] == REVS["VoiceDesign"],
+        "参考模型 revision 不兼容",
+    )
+    start = time.perf_counter()
+    prompt = model.create_voice_clone_prompt(
+        ref_audio=str(verify(ref)),
+        ref_text=label(ref["transcript"]),
+        x_vector_only_mode=False,
+    )
+    torch.cuda.synchronize()
+    host.update(
+        icl=True,
+        prompt_s=time.perf_counter() - start,
+        ref_sha=ref["sha256"],
+        ref_text_sha=hash_text(ref["transcript"]),
+    )
+    return prompt
+
+
+class Engine:
+    def __init__(self, kind, ref, model, host, selection, prompt):
         self.kind = kind
         self.model = model
         self.host = host
@@ -255,24 +303,7 @@ class Engine:
 
         talker.generate = traced
         self.ref = ref
-        if ref:
-            require(
-                ref["host"]["revision"] == REVS["VoiceDesign"],
-                "参考模型 revision 不兼容",
-            )
-            start = time.perf_counter()
-            self.prompt = self.model.create_voice_clone_prompt(
-                ref_audio=str(verify(ref)),
-                ref_text=label(ref["transcript"]),
-                x_vector_only_mode=False,
-            )
-            torch.cuda.synchronize()
-            self.host.update(
-                icl=True,
-                prompt_s=time.perf_counter() - start,
-                ref_sha=ref["sha256"],
-                ref_text_sha=hash_text(ref["transcript"]),
-            )
+        self.prompt = prompt
 
     def generate(self, s):
         import torch
@@ -300,6 +331,17 @@ class Engine:
                 self.trace["instruct_sha256"] = hash_text(s["description"])
         torch.cuda.synchronize()
         elapsed = time.perf_counter() - t
+        self.trace["pcm_f32_sha256"] = pcm_hash(wavs[0])
+        if s.get("compare_to"):
+            self.trace["original_match"] = compare_original(
+                s["compare_to"], self.trace["pcm_f32_sha256"], sr
+            )
+        qtt = self.trace["qtt"]
+        if qtt.get("profile") == "860m-f4-v2" and qtt["actual"] == "full_graph":
+            # The 12 Hz decoder sees the reference before it is trimmed.
+            prefix = len(self.prompt[0].ref_code) if self.prompt else 0
+            qtt["decoder_frames"] = prefix + self.trace["generated_tokens"] - 1
+            qtt["target_convs"] = 8 * ((qtt["decoder_frames"] + 299) // 300)
         self.model.check_device()
         r = record(wavs[0], sr)
         r.update(
@@ -407,7 +449,9 @@ def worker(folder):
                 + " 模型"
                 + ("并重建声音身份" if job.get("ref") else "")
             )
-            with engine_session(kind, job.get("ref")) as m:
+            with engine_session(
+                kind, job.get("ref"), accelerate=job.get("accelerate", True)
+            ) as m:
                 generate_items(m, folder, job, stage, checkpoint)
         save(folder / "end.json", dict(state="DONE", message="已完成"))
     except InterruptedError as e:

@@ -41,11 +41,14 @@ function generationInfo(r) {
         "F4 全图加速 · 首帧校验通过" +
         (q.frame_checks > 1 ? ` · 扩容校验通过 ${q.frame_checks - 1} 次` : "") +
         (q.profile === "860m-f4-v2" && q.immediate_convs > 0
-          ? " · 波形解码加速"
+          ? " · 波形解码加速" +
+            (Number.isInteger(q.target_convs) && Number.isInteger(q.immediate_convs) && q.immediate_convs < q.target_convs
+              ? `（部分卷积 ${q.immediate_convs}/${q.target_convs}）`
+              : "")
           : "")
       );
-    if (q.actual === "pred_graph" && q.frame_checks === 1 && q.replays > 0)
-      return prefix + "预测器图加速 · 首帧校验通过";
+    if (q.actual === "pred_graph" && q.frame_checks === 1 && q.replays > 0 && !q.fallbacks?.length)
+      return prefix + "预测器图加速 · 首帧校验通过（F2）";
     if (q.actual === "official")
       return prefix + (q.fallbacks?.length ? "已回退到官方 GPU 路径" : "官方 GPU 路径");
     return "";
@@ -53,7 +56,37 @@ function generationInfo(r) {
   const info = labels.filter(Boolean);
   if (!info.length) return "";
   if (Number.isFinite(r.elapsed)) info.push(`合成耗时 ${r.elapsed.toFixed(2)} 秒`);
-  return `<p>${info.join("<br>")}</p>`;
+  const match = r.trace?.original_match;
+  if (match) {
+    const index = p.candidates.findIndex((x) => x.id === r.compare_to?.id);
+    const base = index >= 0 ? "候选 " + (index + 1) : "上次录音";
+    info.push(
+      match === "identical"
+        ? `与${base}的原音逐样本一致`
+        : match === "different"
+          ? `与${base}的原音有差异，请对比试听`
+          : "原音不可用，未能对比",
+    );
+  }
+  return `<p class="generation">${info.join("<br>")}</p>`;
+}
+function showInference() {
+  const box = $("#inference");
+  box.hidden = typeof data.acceleration !== "boolean";
+  if (box.hidden) return;
+  const on = busy ? data.job.accelerate : data.acceleration;
+  const local860 = data.hardware?.arch?.split(":")[0] === "gfx1152";
+  const hint = !on
+    ? "使用官方 GPU 路径。复现候选时沿用原文和种子。"
+    : local860
+      ? "选角优先使用 F2，新稿优先使用 F4。条件不符时回退到官方路径。"
+      : "按设备选择可用加速，实际路径以录音记录为准。";
+  box.innerHTML =
+    '<div class="switch" role="group" aria-label="合成模式">' +
+    ["自动加速", "官方对照"].map((label, i) =>
+      `<button data-action="acceleration" data-value="${i}" aria-pressed="${on === (i === 0)}" ${busy ? "disabled" : ""}>${label}</button>`
+    ).join("") +
+    '</div><small aria-live="polite">' + hint + "</small>";
 }
 const area = (k, v, rows = 4) =>
   `<textarea id="${k}" aria-label="${k}" rows="${rows}">${esc(v)}</textarea>`;
@@ -237,7 +270,7 @@ function cast() {
           i,
         ) => `<section class="card ${choice === r.id ? "selected" : ""}"><div class="row"><b class="letter">${i < 26 ? String.fromCharCode(65 + i) : i + 1}</b><strong>候选 ${i + 1}<small>${r.seconds.toFixed(2)} 秒</small></strong></div>
  ${audio(r.id, !raw && !!r.listen)}${btn("pick", choice === r.id ? "已选择 ✓" : "我喜欢这个声音", "", "" + r.id)}
- ${r.listen ? "" : "未生成等响度副本，播放原音"}${detail("反馈与生成详情", field("note" + i, "简短反馈", p.feedback[r.id]) + btn("repeat", "复现此候选", "", r.id) + generationInfo(r) + pre(r))}</section>`,
+ ${r.listen ? "" : "未生成等响度副本，播放原音"}${generationInfo(r)}${detail("反馈与生成详情", field("note" + i, "简短反馈", p.feedback[r.id]) + btn("repeat", "复现此候选", "", r.id) + pre(r))}</section>`,
       )
       .join("") +
     `<div class="buttons">${btn("more", "生成更多候选") + btn("step", "调整描述", "link", 1)}</div>` +
@@ -259,6 +292,7 @@ function render() {
         `<button data-action="step" ${i + 1 === s && !library ? 'aria-current="step"' : ""} data-value="${i + 1}" class="${i + 1 === s && !library ? "active" : ""}" ${(i > 0 && !p.candidates.length) || (i > 1 && !p.selected) || (i > 2 && !p.identity) ? "disabled" : ""}><b>${i + 1}</b>${t}</button>`,
     )
     .join("");
+  showInference();
   showJob();
   if (!p.candidates.some((v) => v.id === choice)) choice = p.selected;
   $("article").innerHTML = library
@@ -403,6 +437,12 @@ document.addEventListener("click", async (e) => {
       return;
     }
     await flush();
+    if (a === "acceleration") {
+      await post({ action: a, enabled: v === "0" });
+      await read();
+      showInference();
+      return;
+    }
     if (a === "file") return file(v);
     if (a === "save" && p.step >= 4) {
       render();

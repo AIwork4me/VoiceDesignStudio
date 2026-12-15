@@ -17,11 +17,16 @@ QTT_VERSION = "1.1.0"
 
 def _auto_backend(qtt, model, revision):
     if revision and qtt.platform_info()["gfx"] == "gfx1152":
+        # Preserve the official dynamic talker for casting. The 860M F4 study
+        # found VoiceDesign divergences even after a successful frame check.
+        casting = model.model.tts_model_type == "voice_design"
         for name, profile, entry in (
             ("qtt_runtime.fused_860m", "860m-f4-v2", "backend"),
             ("qtt_runtime.checked_860m", "860m-f4-v1", "backend"),
             ("qtt_runtime.gfx1152", "860m-f2-v1", "predictor_backend"),
         ):
+            if casting and entry != "predictor_backend":
+                continue
             try:
                 module = import_module(name)
             except ModuleNotFoundError as exc:
@@ -30,14 +35,15 @@ def _auto_backend(qtt, model, revision):
                 continue
             if getattr(module, "PROFILE", None) == profile:
                 return getattr(module, entry)(model, revision)
+        return qtt.graph_backend(model, backend="official")
     return qtt.graph_backend(model, backend="auto")
 
 
 @contextmanager
-def selected_backend(model, revision=None):
+def selected_backend(model, revision=None, *, accelerate=True):
     """Only the worker opts in. The pinned runtime owns platform admission."""
     choice = os.getenv("VDS_QTT", "off")
-    if choice == "off":
+    if choice == "off" or not accelerate:
         yield None
         return
     if choice != "auto":
@@ -57,6 +63,9 @@ def selected_backend(model, revision=None):
 def capture_backend(selection, trace):
     """Account for fallbacks per utterance, even when a graph is reused."""
     if selection is None:
+        trace["qtt"] = dict(
+            selected="official", actual="official", replays=0, fallbacks=[]
+        )
         yield
         return
     stats = selection.stats
@@ -133,6 +142,12 @@ def gpu_model(revision, report, models):
     if not torch.version.hip or not torch.cuda.is_available():
         raise RuntimeError("ROCm unavailable, no CPU fallback")
     props = torch.cuda.get_device_properties(0)
+    # Match the tested B1 control for both sides of a local audition.
+    if platform.system() == "Windows" and props.gcnArchName.split(":")[0] == "gfx1152":
+        torch.backends.cuda.enable_flash_sdp(False)
+        torch.backends.cuda.enable_mem_efficient_sdp(False)
+        torch.backends.cuda.enable_cudnn_sdp(False)
+        torch.backends.cuda.enable_math_sdp(True)
     binary_rope = (
         platform.system() == "Windows"
         and props.gcnArchName.split(":")[0] == "gfx1151"

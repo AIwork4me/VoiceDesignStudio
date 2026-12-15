@@ -316,6 +316,35 @@ article {
 #job details {
   margin-bottom: 0;
 }
+#inference:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+}
+.switch {
+  display: inline-flex;
+  background: #e1eae7;
+  padding: 3px;
+  border-radius: 11px;
+}
+.switch button {
+  font-size: 14px;
+  padding: 6px 15px;
+  background: transparent;
+  border: 0;
+}
+.switch button[aria-pressed="true"] {
+  background: #176555;
+  color: white;
+}
+.generation {
+  width: 100%;
+  margin: 0;
+  color: #355b52;
+  font-size: 13px;
+}
 a {
   color: #176555;
 }

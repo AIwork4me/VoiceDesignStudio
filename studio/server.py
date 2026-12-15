@@ -177,13 +177,20 @@ def runtime_error():
     return ""
 
 
-def submit(kind, items, keys, title, ref=None, download=False):
+def acceleration_enabled():
+    return os.getenv("VDS_QTT") == "auto" and state.get("accelerate", True)
+
+
+def submit(kind, items, keys, title, ref=None, download=False, accelerate=None):
     error = runtime_error()
     require(not error, error)
     require(
         available(kind) or download,
         kind + " 尚未准备，请点击准备模型，已完成的声音仍在。",
     )
+    if accelerate is None:
+        accelerate = acceleration_enabled()
+    accelerate = bool(accelerate and not download and os.getenv("VDS_QTT") == "auto")
     j = dict(
         id=uid(),
         keys=keys,
@@ -192,12 +199,20 @@ def submit(kind, items, keys, title, ref=None, download=False):
         state="RUNNING",
         message="正在准备",
         seeds=[s["seed"] for s in items],
+        accelerate=accelerate,
     )
     folder = jobdir(j)
     folder.mkdir(parents=True)
     save(
         folder / "request.json",
-        dict(kind=kind, items=items, title=title, ref=ref, download=download),
+        dict(
+            kind=kind,
+            items=items,
+            title=title,
+            ref=ref,
+            download=download,
+            accelerate=accelerate,
+        ),
     )
     state["job"] = j
     persist()
@@ -224,6 +239,7 @@ def design(p, q):
         require(r["host"]["revision"] == REVS["VoiceDesign"], "模型版本已变化")
         seeds = [r["seed"]]
         s = {k: r[k] for k in s}
+        s["compare_to"] = {"id": r["id"], "sha256": r["sha256"]}
     p["step"] = 2
     submit(
         "VoiceDesign",
@@ -279,6 +295,11 @@ def action(q):
         (jobdir(j) / "cancel").touch()
         return
     require(j.get("state") != "RUNNING", "已有任务运行中")
+    if a == "acceleration":
+        require(os.getenv("VDS_QTT") == "auto", "当前服务未开启加速")
+        require(type(q.get("enabled")) is bool, "请选择生成路径")
+        state["accelerate"] = q["enabled"]
+        return
     if a == "new":
         return put(blank())
     if a == "open":
@@ -460,6 +481,9 @@ def view():
         return deepcopy(
             dict(
                 application="VoiceDesignStudio",
+                acceleration=acceleration_enabled()
+                if os.getenv("VDS_QTT") == "auto"
+                else None,
                 runtime_error=runtime_error(),
                 p=p,
                 lib=lib,
