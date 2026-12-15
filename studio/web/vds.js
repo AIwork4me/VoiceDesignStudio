@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s),
 let data,
   p,
   busy = false,
-  library = false,
+  library = location.hash === "#library",
   saving = Promise.resolve(),
   dirty = {},
   timer,
@@ -335,6 +335,7 @@ function setup() {
         pre(data.job.log || ""),
     )}`;
   return (
+    (data.engineer && !p.candidates.length ? row("<b>第一次来？先听听「像同事聊天」的女工程师。</b>" + btn("listenDemo", "听开场和 90 秒讲解", "link")) : "") +
     prepare("VoiceDesign") +
     (p.candidates.length
       ? '<div class="notice" id="revisionHint">改动声音描述、文稿或发音设置会另存一版。已有录音保留在「我的声音」。</div>'
@@ -456,6 +457,8 @@ function markChoice() {
 }
 function render() {
   const s = p.step;
+  if (!library && location.hash === "#library")
+    history.replaceState(null, "", location.pathname + location.search);
   $("#alert").textContent = "";
   $("nav").innerHTML = [
     "描述声音",
@@ -631,6 +634,13 @@ document.addEventListener("click", async (e) => {
   sending = true;
   try {
     $("#alert").textContent = "";
+    if (a === "listenDemo") {
+      await flush();
+      library = true;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
     if (a === "reset") {
       $("#temperature").value = data.defaults.temperature;
       return $("#temperature").dispatchEvent(
@@ -696,7 +706,7 @@ document.addEventListener("click", async (e) => {
     if (p.step >= 3 || library) q = await extraAction(q, v);
     if (!q) return;
     await post(q);
-    if (["new", "open", "duplicate", "engineer"].includes(a)) {
+    if (["new", "open", "duplicate", "engineer", "engineerDemo"].includes(a)) {
       tab = 0;
       raw = false;
       choice = null;
@@ -723,8 +733,9 @@ function fix() {
     "<small>英文术语可能按读音写出。确认下方三项后，将自动试读第一篇新稿。</small>" +
     (fixed && !p.identity
       ? '<label for="firstScript">第一篇新稿 · 可换成自己的文稿</label>' +
-        area("firstScript", p.tests[0], 4) +
-        "<small>只填开场以后的内容。定版开场可直接用于成片，无需重读。</small>"
+        area("firstScript", p.tests[0], p.tests[0].length > 165 ? 9 : 4) +
+        check("splitFirst", "分段讲解 · 推荐，每讲完一个意思就换行", true) +
+        "<small>只填开场后的正文。长段会按标点拆开，每段都用同一条样音。可单独下载正文或连同开场一起下载。</small>"
       : "") +
     [
       "我喜欢这个声音",
@@ -801,8 +812,8 @@ function review() {
     "ABC"[tab] +
     "</label>" +
     area("testtext", p.tests[tab], 6) +
-    "<small>修改后只需重新试听这一篇。长稿漏读时可以按段重试。</small>" +
-    `<div class="buttons">${btn("test", r ? "重新生成本篇" : "只生成本篇") + (tab === 2 ? btn("segment", "按段重试") : "")}</div>`;
+    check("splitRetry", "分段讲解 · 推荐，按意思换行，长段按标点拆开", true) +
+    '<div class="buttons">' + btn("test", r ? "重新生成本篇" : "只生成本篇") + "</div>";
   return (
     prepare("Base") +
     "<strong>样音 · " +
@@ -816,6 +827,7 @@ function review() {
       ? '<section id="reading">' +
         audio(r.id) +
         generationInfo(r) +
+        narrationLinks(r) +
         listeningTools(r) +
         '<p class="script">' +
         esc(r.display_text) +
@@ -908,19 +920,49 @@ function finish() {
       : footer("approve", "保存正式声音", !data.ready))
   );
 }
+function narrationLinks(r) {
+  if (!/^[a-f0-9]{24}$/.test(r.id)) return "";
+  const links = [`<a href="/audio/${r.id}" download="body.wav">下载正文 WAV</a>`];
+  if (r.host?.ref_sha === data.opening_sha && data.opening_sha)
+    links.push(`<a href="/narration/${r.id}" download="narration.wav">下载开场＋正文 WAV</a>`);
+  for (const [i, part] of (r.parts || []).entries())
+    if (/^[a-f0-9]{24}$/.test(part.id)) links.push(`<a href="/audio/${part.id}" download="part-${i + 1}.wav">第 ${i + 1} 段</a>`);
+  return '<div class="buttons downloads">' + links.join("") + "</div>";
+}
+
+function showcase() {
+  if (!data.engineer) return "";
+  return `<section class="box library showcase">
+    <div class="eyebrow">推荐声音 · 女工程师</div>
+    <h2>像同事聊天</h2>
+    <p>一个真实的人，坐在你身边，兴致勃勃地分享她的发现。</p>
+    <div class="demos">
+      <section>
+        <strong>定版开场 · 14.48 秒</strong>
+        <small>放轻“你有没有”，稍微展开“想过”。</small>
+        <audio controls preload="metadata" src="/engineer.wav" aria-label="女工程师定版样音"></audio>
+        <div class="buttons">${btn("engineer", "用这条样音新建试读", "primary")}
+          <a href="/engineer.wav" download="opening-conversation.wav">下载开场 WAV</a></div>
+      </section>
+      ${data.long_sample ? `<section>
+        <strong>分段讲解 · 89.86 秒 · 推荐</strong>
+        <small>一张照片里的两种并行计算。听听第 58 秒的转折。</small>
+        <audio controls preload="metadata" src="/engineer-90s.wav" aria-label="分段讲解成片"></audio>
+        <div class="buttons">${btn("engineerDemo", "用三段示例试读", "primary")}
+          <a href="/engineer-90s.wav" download="engineer-90s.wav">下载成片 WAV</a></div>
+      </section>` : ""}
+    </div>
+    <small>原创合成声音。示例试读只生成正文，每段都参考同一条开场。实测加开场约 81 秒，成片另含术语补录和剪辑。</small>
+  </section>`;
+}
+
 function voices() {
   return (
     "<h1>我的声音</h1><p>打开草稿继续上次的工作。确认样音并生成第一篇新稿后，就能用这个声音读自己的文稿。</p>" +
     '<div class="buttons">' +
     btn("file", "导入声音包", "", "identity") +
     '<input id="search" type="search" aria-label="搜索名称" placeholder="搜索名称"></div>' +
-    (data.engineer
-      ? '<section class="box library"><strong>' + esc(data.engineer) +
-        '</strong>　定版样音 · 14.48 秒<small>放轻“你有没有”，稍微展开“想过”。用原声接着讲，不用重新选角。</small>' +
-        '<audio controls preload="metadata" src="/engineer.wav" aria-label="女工程师定版样音"></audio>' +
-        '<div class="buttons">' + btn("engineer", "用这条样音新建试读", "primary") +
-        '<a href="/engineer.wav" download="opening-conversation.wav">下载开场 WAV</a></div></section>'
-      : "") +
+    showcase() +
     readings() +
     data.lib
       .slice()
@@ -946,6 +988,7 @@ function readings() {
         "</b>" +
         audio(x.id) +
         generationInfo(x) +
+        narrationLinks(x) +
         listeningTools(x) +
         detail("查看文稿", pre(x.display_text)) +
         "</section>",
@@ -1013,6 +1056,7 @@ function newScript(id) {
     $("#startReading").disabled = !input.value.trim();
   };
   input.oninput();
+  $("#splitReading").checked = true;
   dialog.returnValue = "";
   return new Promise((resolve) => {
     dialog.onclose = () =>
@@ -1045,6 +1089,7 @@ async function extraAction(q, v) {
     return;
   }
   if (a === "fix") {
+    q.continuous = $("#splitFirst")?.checked === false;
     q.confirm = [0, 1, 2].map((i) => $("#confirm" + i).checked);
     tab = 0;
   }
@@ -1056,12 +1101,13 @@ async function extraAction(q, v) {
   if (a === "resume" && !p.identity)
     return {
       action: "fix",
+      continuous: $("#splitFirst")?.checked === false,
       confirm: [0, 1, 2].map((i) => $("#confirm" + i).checked),
     };
   if (a === "resume" || a === "next")
     return { action: "step", step: a === "next" ? 5 : 4 };
-  if (a === "test" || a === "segment")
-    return { action: "test", key: String(tab), segment: a === "segment" };
+  if (a === "test")
+    return { action: "test", key: String(tab), continuous: !$("#splitRetry").checked };
   if (a === "score")
     return {
       action: "edit",
@@ -1101,7 +1147,7 @@ async function extraAction(q, v) {
       await post({ action: "open", id: v });
       await read();
     }
-    if (a === "audition") return { action: "audition", text };
+    if (a === "audition") return { action: "audition", text, continuous: !$("#splitReading").checked };
     if (a === "duplicate") return { action: "copy" };
     if (a === "toggle") return { action: "archive" };
   }
@@ -1193,6 +1239,7 @@ function compareTakes() {
 }
 $("#compare").onclick = compareTakes;
 window.addEventListener("hashchange", () => {
+  if (location.hash === "#library" && !library && !busy) $("#library").click();
   if (location.hash === "#compare") compareTakes();
 });
 refresh()

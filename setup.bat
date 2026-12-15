@@ -25,6 +25,7 @@ uv pip install --python .venv\Scripts\python.exe --index https://stable.repo.amd
 if errorlevel 1 goto failed
 uv pip check --python .venv\Scripts\python.exe
 if errorlevel 1 goto failed
+echo Checking AMD GPU and bundled QTT acceleration ^(default: auto^)
 ".venv\Scripts\python.exe" -m studio.doctor
 if errorlevel 1 goto failed
 if /i "%~1"=="--check" exit /b 0

@@ -37,7 +37,7 @@ Activate `.venv-dev` with `.\.venv-dev\Scripts\Activate.ps1` or `source .venv-de
 ```sh
 python -m ruff check .
 python -m ruff format --check .
-python -m unittest -v
+python -m unittest discover -s tests -t . -v
 python -m playwright install chromium --only-shell
 python -m tests.ui
 ```
@@ -60,7 +60,7 @@ The browser install needs network access once. On minimal Linux systems use `pyt
 | `--wizard` | Three scripts, coverage, approval gate, a GEMM repair and a voice archive round trip |
 | No argument | Paste and file input fidelity from 999 to 10,000 characters through the model call |
 
-For the extra recording tests, run `--wizard` and set `$env:VDS_FIXTURE` to the **VDS_FIXTURE** path that it prints. Then run `.\.venv\Scripts\python.exe -m unittest -v`. Only use the disposable `ENGINEERING_TEST_ONLY` workspace. Automated choices never count as human listening. A long script can take many minutes. Keep the raw diagnostics local.
+For the extra recording tests, run `--wizard` and set `$env:VDS_FIXTURE` to the **VDS_FIXTURE** path that it prints. Then run `.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v`. Only use the disposable `ENGINEERING_TEST_ONLY` workspace. Automated choices never count as human listening. A long script can take many minutes. Keep the raw diagnostics local.
 
 ## Good first contributions
 

@@ -20,6 +20,7 @@ cache/
 *.webm
 # Only deliberately named, public gallery previews belong in Git.
 !/voice-gallery/*/sample.mp3
+!/voice-gallery/engineer-90s/continuous.mp3
 !/voice-gallery/*/sample.wav
 /voice-gallery/_template/*.mp3
 /voice-gallery/_template/*.wav

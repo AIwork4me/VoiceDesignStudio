@@ -1,6 +1,6 @@
 # 女工程师 · 像同事聊天
 
-[试听并下载固定样音](sample.wav) · [返回案例库](../)
+[试听开场](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/engineer-conversation/sample.mp3) · [下载固定样音](sample.wav) · [用她讲完 89.86 秒](../engineer-90s/) · [返回案例库](../)
 
 ## 应用场景
 

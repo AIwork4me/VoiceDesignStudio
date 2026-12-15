@@ -4,3 +4,6 @@ uvicorn==0.56.0
 psutil==7.2.2
 playwright==1.61.0
 ruff==0.16.2
+# Check the published WAV and segmented export on CPU.
+numpy==2.2.6
+soundfile==0.14.0
