@@ -9,10 +9,19 @@ import time
 from contextlib import contextmanager
 from importlib import import_module
 from importlib.metadata import version
+from importlib.util import find_spec
 from pathlib import Path
 
 QWEN_VERSION = "0.1.1"
 QTT_VERSION = "1.1.0"
+
+
+def acceleration_mode():
+    """Discover the optional runtime without importing torch into the web service."""
+    setting = os.getenv("VDS_QTT")
+    if setting is not None:
+        return setting
+    return "auto" if find_spec("qtt_runtime") is not None else "off"
 
 
 def _auto_backend(qtt, model, revision):
@@ -42,7 +51,7 @@ def _auto_backend(qtt, model, revision):
 @contextmanager
 def selected_backend(model, revision=None, *, accelerate=True):
     """Only the worker opts in. The pinned runtime owns platform admission."""
-    choice = os.getenv("VDS_QTT", "off")
+    choice = acceleration_mode()
     if choice == "off" or not accelerate:
         yield None
         return

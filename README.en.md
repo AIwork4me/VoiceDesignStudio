@@ -4,7 +4,7 @@
 
 **Cast a narrator for an entire series.** Describe an original voice, audition multiple readings of the same script, then hear your choice read three new scripts. Keep the reference audio, transcript, pronunciation rules and listening notes together for reuse.
 
-![The casting screen with three real candidates, playback controls and feedback](docs/images/casting.png)
+For a short guide at any point, select **使用帮助** in the Studio.
 
 ## Listen first
 
@@ -23,15 +23,15 @@ cd VoiceDesignStudio
 # For Radeon 860M run .\setup.bat gfx1152
 ```
 
-Setup installs pinned dependencies in `.venv`, checks the GPU and opens [the Studio](http://127.0.0.1:8787/). Use `voice_design.bat` next time. Append `--check` to your setup command for diagnostics. The [optional QTT runtime and 860M extension](docs/amd-runtime.md) support accelerated waveform decoding and F4 full-graph replay with a check on the first frame and each cache expansion, plus a full official GPU retry on mismatch. Optional [FFmpeg](https://ffmpeg.org/download.html) on PATH enables loudness-matched audition copies. The original WAV always supplies the reference.
+Setup installs pinned dependencies in `.venv`, checks the GPU and opens [the Studio](http://127.0.0.1:8787/). Use `voice_design.bat` next time. Append `--check` to your setup command for diagnostics. The Studio defaults to automatic acceleration when the [optional QTT runtime and 860M extension](docs/amd-runtime.md) are installed. Select **标准生成** in the header to compare recordings at standard speed. Optional [FFmpeg](https://ffmpeg.org/download.html) on PATH enables loudness-matched audition copies. The original WAV always supplies the reference.
 
 ## A guided first run
 
-1. **Describe** · Choose **使用 F01 示例** for a bilingual science script. Select **准备模型** to fetch VoiceDesign and generate three candidates.
-2. **Cast** · Compare pace, warmth and transitions between Mandarin and English. Select **我喜欢这个声音** and continue.
+1. **Describe** · Select **新建声音** to start with an enthusiastic engineer explaining technology in Mandarin. The description and script are editable. Use **下载模型** if prompted, then **生成 3 个声音**.
+2. **Cast** · Compare pace, warmth and transitions between Mandarin and English. Select **选这个声音** and continue.
 3. **Keep a reference** · Fetch Base, name the voice, listen to the original and check its transcript. Confirmation triggers the first reading of a new script.
 4. **Verify** · Compare A, B and C with the reference. Check each occurrence of the sample's 32 terms and pauses. Dictionary edits invalidate only readings whose spoken text changed.
-5. **Save** · Keep a draft at any time. After listening review, save the approved version. Use **我的声音** to try fresh text or transfer a voice. Imports require fresh review.
+5. **Save** · Keep a draft at any time. After listening review, save the approved version. Use **我的声音 → 读新文稿** to read your own script as soon as the first new reading is ready. Imports require fresh review.
 
 The Studio pins the official [`qwen-tts==0.1.1` Python package](https://pypi.org/project/qwen-tts/0.1.1/) and [two Qwen3-TTS model revisions](docs/verification.md) independently. VoiceDesign creates candidates from descriptions. Base uses the original WAV and transcript as context for each new script. A seed alone cannot preserve identity.
 

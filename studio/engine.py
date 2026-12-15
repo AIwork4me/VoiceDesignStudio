@@ -423,10 +423,11 @@ def worker(folder):
 
     try:
         kind = job["kind"]
+        title = "声音设计" if kind == "VoiceDesign" else "新稿试读"
         if job.get("download"):
             from huggingface_hub import snapshot_download
 
-            stage("正在下载 " + kind + "，完成当前下载后才能取消")
+            stage("正在下载" + title + "模型，下载完成后才能停止")
             snapshot_download(
                 IDS[kind],
                 revision=REVS[kind],
@@ -443,12 +444,7 @@ def worker(folder):
                 "未找到 AMD GPU，请检查 ROCm 和驱动",
             )
             checkpoint()
-            stage(
-                "正在加载 "
-                + kind
-                + " 模型"
-                + ("并重建声音身份" if job.get("ref") else "")
-            )
+            stage("正在准备" + title + "模型" + ("和样音" if job.get("ref") else ""))
             with engine_session(
                 kind, job.get("ref"), accelerate=job.get("accelerate", True)
             ) as m:

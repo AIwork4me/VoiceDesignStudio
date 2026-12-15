@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from .assets import package, snapshot, unpack
 from .domain import (
+    DEFAULT_VOICE,
     DEFAULTS,
     available,
     blank,
@@ -50,7 +51,7 @@ from .engine import (
     uid,
     verify,
 )
-from .runtime import check_version
+from .runtime import acceleration_mode, check_version
 
 PORT = int(os.getenv("VDS_PORT", "8787"))
 URL = f"http://127.0.0.1:{PORT}"
@@ -178,7 +179,7 @@ def runtime_error():
 
 
 def acceleration_enabled():
-    return os.getenv("VDS_QTT") == "auto" and state.get("accelerate", True)
+    return acceleration_mode() == "auto" and state.get("accelerate", True)
 
 
 def submit(kind, items, keys, title, ref=None, download=False, accelerate=None):
@@ -186,11 +187,11 @@ def submit(kind, items, keys, title, ref=None, download=False, accelerate=None):
     require(not error, error)
     require(
         available(kind) or download,
-        kind + " 尚未准备，请点击准备模型，已完成的声音仍在。",
+        "请先下载本步骤的语音模型。已有录音会保留。",
     )
     if accelerate is None:
         accelerate = acceleration_enabled()
-    accelerate = bool(accelerate and not download and os.getenv("VDS_QTT") == "auto")
+    accelerate = bool(accelerate and not download and acceleration_mode() == "auto")
     j = dict(
         id=uid(),
         keys=keys,
@@ -245,7 +246,7 @@ def design(p, q):
         "VoiceDesign",
         [s | dict(seed=x) for x in seeds],
         ["design"] * len(seeds),
-        "候选",
+        "声音",
     )
 
 
@@ -296,8 +297,8 @@ def action(q):
         return
     require(j.get("state") != "RUNNING", "已有任务运行中")
     if a == "acceleration":
-        require(os.getenv("VDS_QTT") == "auto", "当前服务未开启加速")
-        require(type(q.get("enabled")) is bool, "请选择生成路径")
+        require(acceleration_mode() == "auto", "当前服务未开启加速")
+        require(type(q.get("enabled")) is bool, "请选择生成方式")
         state["accelerate"] = q["enabled"]
         return
     if a == "new":
@@ -315,7 +316,7 @@ def action(q):
         os.startfile(str(ROOT / p.get("folder", "")))
         return
     if a == "audition":
-        require(p.get("identity"), "请先完成身份固化")
+        require(p.get("identity"), "请先确认样音并生成第一篇新稿")
         if p["status"] == "APPROVED":
             p = fork(p)
         p["custom"] = label(q["text"])
@@ -482,13 +483,14 @@ def view():
             dict(
                 application="VoiceDesignStudio",
                 acceleration=acceleration_enabled()
-                if os.getenv("VDS_QTT") == "auto"
+                if acceleration_mode() == "auto"
                 else None,
                 runtime_error=runtime_error(),
                 p=p,
                 lib=lib,
                 job=j,
                 example=EXAMPLE,
+                default_voice=DEFAULT_VOICE,
                 defaults=DEFAULTS,
                 terms=TERMS,
                 models={k: available(k) for k in REVS},
@@ -600,7 +602,7 @@ def identity_action(p, q):
             "请填写名称并完成三项试听确认",
         )
         ref = reference(p)
-        require(available("Base"), "请准备 Base 模型")
+        require(available("Base"), "请先下载试读新稿模型")
         p["confirmed"] = dict(
             time=time.time(),
             sha=ref["sha256"],
@@ -610,10 +612,10 @@ def identity_action(p, q):
         )
         submit("Base", [clone_item(p, p["tests"][0])], ["0"], "新稿 A", ref)
         return
-    require(p.get("confirmed"), "请先确认参考声音")
+    require(p.get("confirmed"), "请先确认样音")
     ref = reference(p)
     if a in ("test", "remaining", "extra"):
-        require(p.get("identity"), "请先完成首段身份验证")
+        require(p.get("identity"), "请先用选好的声音生成第一篇新稿")
         keys = (
             [k]
             if a == "test"
@@ -732,7 +734,7 @@ def identity_action(p, q):
         require(
             ref["sha256"] == p["confirmed"]["sha"]
             and p["transcript"] == p["confirmed"]["transcript"],
-            "参考或转录已变化",
+            "样音或文字有改动，请重新确认",
         )
         from .engine import hash_text
 

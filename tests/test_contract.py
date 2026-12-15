@@ -19,6 +19,18 @@ from .browser import get, server, url
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_discover_optional_acceleration(self):
+        with (
+            patch.dict(os.environ, clear=True),
+            patch.object(runtime, "find_spec") as lookup,
+        ):
+            lookup.return_value = None
+            self.assertEqual(runtime.acceleration_mode(), "off")
+            lookup.return_value = object()
+            self.assertEqual(runtime.acceleration_mode(), "auto")
+            os.environ["VDS_QTT"] = "off"
+            self.assertEqual(runtime.acceleration_mode(), "off")
+
     def test_library_pin(self):
         folder = engine.HERE / "requirements"
         pins = (folder / "windows-common.txt").read_text().splitlines()
@@ -248,6 +260,21 @@ class LocalServiceTests(unittest.TestCase):
                 )
             self.assertEqual(sentinel.read_bytes(), b"unreadable private draft")
             self.assertEqual(list(root.iterdir()), [sentinel])
+
+    def test_default_applies_to_new_voices_only(self):
+        with tempfile.TemporaryDirectory() as root, server(root):
+            old = get()["p"]
+            self.post(dict(action="edit", fields=dict(description="原稿", name="原声")))
+            self.post(dict(action="new"))
+            state = get()
+            self.assertEqual(
+                state["p"]["description"], domain.DEFAULT_VOICE["description"]
+            )
+            self.assertEqual(state["p"]["name"], domain.DEFAULT_VOICE["name"])
+            self.assertIn("女工程师", state["p"]["description"])
+            self.post(dict(action="open", id=old["id"]))
+            self.assertEqual(get()["p"]["description"], "原稿")
+            self.assertEqual(get()["p"]["name"], "原声")
 
     def test_acceleration_switch_preserves_draft_and_respects_host_opt_in(self):
         with tempfile.TemporaryDirectory() as folder:

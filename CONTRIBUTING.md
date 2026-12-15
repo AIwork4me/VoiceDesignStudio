@@ -28,7 +28,7 @@ uv pip install --python .venv-dev/bin/python -r requirements/dev.txt
 .venv-dev/bin/python voice_design.py
 ```
 
-Open [127.0.0.1:8787](http://127.0.0.1:8787). Select **使用 F01 示例**, expand **预览实际朗读文本** and look for `Ray-dee-on` in place of `Radeon`. Save, reload and check the original text stays intact. Stop with Ctrl+C. For an isolated workspace, set `VDS_HOME` to a fresh directory before launch. Never start two processes against the same workspace.
+Open [127.0.0.1:8787](http://127.0.0.1:8787). Start a draft with **新建声音**, expand **更多设置（可选） → 查看发音词典处理后的文稿** and look for `Ray-dee-on` in place of `Radeon`. Save, reload and check the original text stays intact. Stop with Ctrl+C. For an isolated workspace, set `VDS_HOME` to a fresh directory before launch. Never start two processes against the same workspace.
 
 ## Before opening a PR
 

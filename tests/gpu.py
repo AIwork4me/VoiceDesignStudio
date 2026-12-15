@@ -19,6 +19,7 @@ def fidelity(p, root):
     with server(root):
         p.goto(url)
         p.wait_for_selector("#description")
+        p.locator("summary").filter(has_text="更多设置").click()
         p.fill("#temperature", "0.72")
         p.select_option("#mode", "1")
         p.fill("#seed", "778")
@@ -90,7 +91,6 @@ def wizard(p, root):
         p.on("dialog", lambda d: d.accept())
         p.goto(url)
         p.wait_for_selector("#description")
-        click(p, "example")
         p.screenshot(path=root / "design.png", full_page=True)
         click(p, "design")
         p.locator("audio").nth(2).wait_for(timeout=900000)
@@ -123,13 +123,14 @@ def wizard(p, root):
         p.wait_for_selector('[data-action="next"]:not(.link):enabled', timeout=2400000)
         assert get()["covered"] == 32 and not get()["ready"]
         click(p, "next")
+        p.locator("summary").filter(has_text="导出与备份").click()
         assert p.is_disabled('[data-action="approve"]')
         with p.expect_download() as dl:
             p.click('[data-action="export"][data-value="identity"]')
         dl.value.save_as(root / "roundtrip.zip")
         p.click('nav button[data-value="4"]')
         p.click('[data-action=tab][data-value="1"]')
-        p.locator("summary").filter(has_text="逐次").click()
+        p.locator("summary").filter(has_text="核对读音").click()
         p.locator('[data-term$="-GEMM"] select').first.select_option("2")
         p.locator("#repair input").fill("gem")
         click(p, "repair")

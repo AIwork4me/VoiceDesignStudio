@@ -91,7 +91,7 @@ class WorkflowTests(unittest.TestCase):
         p = self.p
         k = p["selected"]
         with patch.object(v, "available", return_value=False):
-            with self.assertRaisesRegex(ValueError, "Base"):
+            with self.assertRaisesRegex(ValueError, "试读新稿模型"):
                 v.action(dict(action="fix", confirm=[True] * 3))
         self.assertEqual(k, p["selected"])
         v.path(k).write_bytes(b"broken")
