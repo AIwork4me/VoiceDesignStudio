@@ -4,6 +4,7 @@ import hashlib
 
 from . import engine
 from .domain import blank
+from .narration import paragraphs
 
 NAME = "女工程师 · 像同事聊天"
 FILE = engine.HERE / "voice-gallery" / "engineer-conversation" / "sample.wav"
@@ -70,3 +71,44 @@ def draft():
         step=3,
     )
     return p
+
+
+LONG = engine.HERE / "voice-gallery" / "engineer-90s"
+LONG_SHA = "d78c7c8daa4247e351f863607bfe2ede590f56d8e3743c35c056a81ae58d1533"
+
+
+def narration_sample():
+    wav = LONG / "sample.wav"
+    engine.require(engine.sha(wav) == LONG_SHA, "请恢复分段讲解原文件")
+    return wav
+
+
+def narration_draft():
+    body = (LONG / "body.txt").read_text(encoding="utf-8").strip()
+    engine.require(len(paragraphs(body)) == 3, "请恢复示例正文")
+    p = draft()
+    p["tests"] = [body, *p["tests"][1:]]
+    return p
+
+
+def with_opening(recording):
+    """Export a separate copy, leaving both originals and auditable traces alone."""
+    import io
+
+    import numpy as np
+    import soundfile as sf
+
+    engine.require(
+        recording.get("host", {}).get("ref_sha") == DIGEST, "请使用定版样音读稿"
+    )
+    opening, rate = sf.read(io.BytesIO(sample()), dtype="float32")
+    body, body_rate = sf.read(engine.verify(recording), dtype="float32")
+    engine.require(
+        rate == body_rate == 24000 and body.ndim == 1, "正文格式与开场不一致"
+    )
+    audio = np.concatenate(
+        (opening, np.zeros(round(rate * 0.48), dtype="float32"), body)
+    )
+    out = io.BytesIO()
+    sf.write(out, audio, rate, format="WAV", subtype="FLOAT")
+    return out.getvalue()

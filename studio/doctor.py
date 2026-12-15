@@ -7,7 +7,7 @@ from importlib.metadata import version
 
 from .domain import available
 from .engine import HERE, MODELS, REVS
-from .runtime import check_version
+from .runtime import QTT_VERSION, acceleration_mode, check_version
 
 
 def main():
@@ -16,6 +16,11 @@ def main():
     import torch
     from qwen_tts import Qwen3TTSModel
 
+    import qtt_runtime
+
+    if qtt_runtime.__version__ != QTT_VERSION:
+        raise RuntimeError("Restore the bundled qtt_runtime directory.")
+    print("QTT", QTT_VERSION, "acceleration", acceleration_mode())
     print(
         "qwen-tts",
         version("qwen-tts"),

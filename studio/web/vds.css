@@ -624,3 +624,46 @@ html {
     gap: 6px;
   }
 }
+
+.showcase {
+  background: linear-gradient(115deg, #eef9f4, #fbf7ee);
+  padding: 22px;
+}
+.showcase h2 {
+  font-size: 1.65rem;
+  margin: 4px 0;
+}
+.showcase p {
+  margin: 0 0 16px;
+}
+.eyebrow {
+  font-weight: 600;
+  color: #266556;
+  font-size: 13px;
+}
+.demos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(315px, 100%), 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.demos section {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #d7e5df;
+  padding: 16px;
+  min-width: 0;
+}
+.demos small {
+  display: block;
+  margin-top: 6px;
+}
+.demos a,
+.downloads a {
+  font-size: 14px;
+  color: #1e6055;
+  text-underline-offset: 3px;
+}
+.downloads {
+  margin: 8px 0;
+}

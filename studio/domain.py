@@ -15,6 +15,7 @@ from .engine import (
     uid,
     verify,
 )
+from .narration import paragraphs
 
 DEFAULTS = defaults() or dict(
     temperature=0.9,
@@ -265,8 +266,9 @@ def summary(p):
     )
 
 
-def clone_item(p, text):
+def clone_item(p, text, *, continuous=False):
     return spec(text, p["dictionary"]) | dict(
+        segment=not continuous and len(paragraphs(text)) > 1,
         params=defaults("Base")
         | dict(language=p["params"]["language"], non_streaming_mode=True),
         seed=97 if pick(p).get("type") == "engineer-v1" else 42,

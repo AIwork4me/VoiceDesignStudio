@@ -1,38 +1,68 @@
 # Voice Design Studio · 声音设计工作室
 
-[![Studio checks](https://github.com/AIwork4me/VoiceDesignStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/AIwork4me/VoiceDesignStudio/actions/workflows/ci.yml)
-[![qwen-tts 0.1.1](https://img.shields.io/badge/qwen--tts-0.1.1-245f55)](https://pypi.org/project/qwen-tts/0.1.1/)
-[![Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-37475a)](LICENSE)
+[English](README.en.md) · [试听案例](voice-gallery/) · [AMD 安装与排障](docs/amd-runtime.md) · [真机验证](docs/verification.md) · [参与开发](CONTRIBUTING.md)
 
-**给系列视频选一位能一直用下去的讲解者。** 用文字描述音色，让几位候选朗读同一段话。选出喜欢的声音，再换三篇新稿，听听它是否仍然像同一个人。
+![女工程师坐在身边，指着屏幕上的波形分享刚发现的规律。AI 生成的场景插画。](docs/images/engineer-hero.png)
 
-[English](README.en.md) · [声音案例库](voice-gallery/) · [提交样音](voice-gallery/_template/) · [免 GPU 开发](CONTRIBUTING.md) · [真机实测](docs/verification.md) · [报告问题](https://github.com/AIwork4me/VoiceDesignStudio/issues/new/choose)
+## 像同事聊天 · 推荐
 
-已经打开工作室？点右上角 **「新建声音」**，直接生成 3 个声音。默认讲解者是一位对技术充满热情、思维敏捷、善于把复杂问题讲明白的女工程师。点 **「使用帮助」** 随时查看操作方法。
+**一个真实的人，坐在你身边，兴致勃勃地分享她的发现。**
 
-## 先听一条样音
+这是我们希望技术讲解带给听众的感受。先听她问出“你有没有想过”，再听她用一张照片讲清楚 GPU 怎样并行计算。两段都是 Qwen3-TTS 在本机生成、经人工听选和剪辑的合成声音。封面是 AI 创作的场景。
 
-[《八分钟前的阳光》](voice-gallery/planetarium-guide/) 是一段为亲子天文馆设计的合成讲解。可以[试听 12.72 秒样音](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/planetarium-guide/sample.mp3)，也可以复制声音描述试一试。欢迎在[声音案例库](voice-gallery/)分享你的应用场景、适合的声音、描述和样音。
+| 先听真实效果 | 建议留意 | 想用到自己的视频里 |
+| --- | --- | --- |
+| **[▶ 定版开场 · 14.48 秒](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/engineer-conversation/sample.mp3)** | “你有没有”放轻，“想过”稍微展开，像在等你一起想 | [下载原始 WAV](voice-gallery/engineer-conversation/sample.wav) · [声音描述和读音](voice-gallery/engineer-conversation/) |
+| **[▶ 分段讲解 · 89.86 秒 · 推荐](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/engineer-90s/sample.mp3)** | 约 15 秒从开场接正文，58 秒换问题，76 秒点出两个术语 | [下载成片 WAV](voice-gallery/engineer-90s/sample.wav) · [三段原稿](voice-gallery/engineer-90s/body.txt) · [和连续版对比](voice-gallery/engineer-90s/) |
 
-## 第一次启动
+MP3 方便快速试听。做参考或剪视频请用 24 kHz 单声道 WAV。只想听效果，无需安装或下载模型。
 
-**已实测** Windows 11 x64、ROCm 10.2、Python 3.12。Radeon 8060S（gfx1151）已完成向导验证，Radeon 860M（gfx1152）可选用[选角 F2、新稿 F4 和官方对照](docs/amd-runtime.md)。合成需要 ROCm GPU。只想试界面或参与开发，可以直接走[轻量环境](CONTRIBUTING.md#quick-start)。
+## 选一条最短的路
 
-1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，确认已安装适配的 AMD 驱动。
-2. [下载 ZIP](https://github.com/AIwork4me/VoiceDesignStudio/archive/refs/heads/main.zip) 并完整解压到可写目录，或通过 Git 获取源码。
-3. 8060S 双击 **`setup.bat`**。860M 在 PowerShell 中运行 **`.\setup.bat gfx1152`**。安装脚本会在项目内创建 Python 环境、安装固定依赖、检查 GPU 并打开 [本机工作室](http://127.0.0.1:8787/)。以后双击 **`voice_design.bat`** 即可。
+| 你想做什么 | 在工作室里怎么做 | 首次需要的模型 |
+| --- | --- | --- |
+| 让她讲自己的稿子 | **我的声音 → 用这条样音新建试读**，只填开场之后的正文 | Base |
+| 做一分半的技术短视频 | **我的声音 → 用三段示例试读**，把例子换成自己的三个意思，保留「分段讲解」 | Base |
+| 设计另一种声音 | **新建声音 → 描述声音 → 生成 3 个声音**，试听并挑选 | VoiceDesign，确认后用 Base 读稿 |
 
-```powershell
-git clone https://github.com/AIwork4me/VoiceDesignStudio.git
-cd VoiceDesignStudio
-# 根据显卡选择上面的安装命令
-```
+![工作室的我的声音页面，开场和分段成片可以并排播放、下载或直接新建试读](docs/images/narration.png)
 
-[查看本机工作区设置、可选 QTT 运行时和实际执行路径](docs/amd-runtime.md)。
+## 在 AMD GPU 上启动
 
-首次安装需要联网。两个模型各约 4.6 GB，另需 Python 环境与输出空间。安装脚本不改显卡驱动。模型在工作室内分别确认下载，准备好后可以离线合成。安装 [FFmpeg](https://ffmpeg.org/download.html) 并加入 PATH 可启用等响度试听，缺少时播放原音。
+在 Windows 11 x64 上准备适配的 AMD 驱动和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。[下载项目 ZIP](https://github.com/AIwork4me/VoiceDesignStudio/archive/refs/heads/main.zip)，完整解压，在包含 `setup.bat` 的目录打开 PowerShell，按显卡选一行。
 
-## 做出第一个声音
+| 显卡 | 首次安装并启动 | 以后启动 |
+| --- | --- | --- |
+| Radeon 860M · gfx1152 | `.\setup.bat gfx1152` | `.\voice_design.bat` |
+| Radeon 8060S · gfx1151 | `.\setup.bat` | `.\voice_design.bat` |
+
+脚本创建 Python 3.12 环境并检查 ROCm 10.2、显卡和计算能力，然后打开[本机工作室](http://127.0.0.1:8787/)。模型按需下载，每个约 4.6 GB。使用定版女工程师时，可先进入[我的声音](http://127.0.0.1:8787/#library)，在确认样音这一步只下载 Base。准备完成后可离线合成。[FFmpeg](https://ffmpeg.org/download.html) 可选，用于等响度试听。
+
+**无损加速默认开启，界面显示「自动加速」。** 加速代码已随项目提供。860M 在符合验证条件时按选角和读稿分别选择路径，条件不符或校验异常时回到标准生成。8060S 已验证标准 ROCm 工作流。每条录音下可看实际执行结果。手动选过「标准生成」的工作区会保留选择，点页首即可切回。
+
+[860M 严格对照](https://github.com/AIwork4me/Qwen3-TTS-ROCm/tree/main/research/QTT-GRAPH-1.1/strict-860m)中，Base 的 53 对输出逐位一致，51 对通过全部检查。选角避开了有差异的路径。首次启动、短句和长稿的速度各有差异，无法保证所有输入逐位一致或稳定达到 3 倍。[查看自动选择、标准对照和诊断](docs/amd-runtime.md)
+
+## 一分半，怎样让她从头到尾像同一个人
+
+1. **保留开场。** 直接用已选定的 `opening-conversation.wav`。工作室预填样音实际读出的文字，核对后勾选三项确认。英文按读音展开，字幕仍可写 Radeon、ROCm。
+2. **按意思换行。** 第一段让观众动手想象，第二段解释原理，第三段换个问题检验理解。每讲完一件事换行。长段会按标点再拆，短句直接读。
+3. **每段都回到同一条样音。** Base 复用开场录音和转写，保持同一套读音、采样设置和种子。上一段的尾音不会变成下一段的新参考。
+4. **听三处接缝。** 从开场接到新稿，在转折前后听气口，再听最后一句是否突然变快。可分别下载各段、整篇正文或「开场＋正文 WAV」。只想重录一段，在「我的声音 → 读新文稿」贴入那一段即可。
+
+这篇稿子里，分段版第三段与开场的音色相似度为 **0.9504**，连续版为 **0.9230**。这是一个脚本、一个种子的辅助测量，最终推荐依据还包括人工试听。**示例自动拼接为 81.25 秒**，发布的 **89.86 秒成片**另外补录了“逐元素运算”和“归约”，并微调呼吸、响度与停顿。[听两种读法，查看完整台词、时间线和复测数据](voice-gallery/engineer-90s/)
+
+## 复制声音描述
+
+想保留同一个讲解者，请直接使用定版样音。想探索类似风格，点「新建声音」，默认已经填好这段中文描述。
+
+> 一位三十岁左右的女工程师，热爱技术，思维敏捷，善于把复杂问题讲明白。中低音，声线温暖通透，带自然的胸腔共鸣。你正和身边的同事一起看屏幕，兴致勃勃地解释刚发现的规律。用日常交谈的音量，语速明快，顺着思路往前讲。问完就接着说，相关的词一气呵成，讲到关键差别才稍作停顿，轻轻强调那个词。句尾利落收住。普通话自然，英文术语和数字清楚地融进句子里。
+
+[开场逐字稿、轻起声与重音处理](voice-gallery/engineer-conversation/) · [试听怎样调节节奏与空间感](docs/listening.md)
+
+<details>
+<summary>从新角色开始，完成五步选角与听审</summary>
+
+![三个候选声音的试听与选择](docs/images/casting.png)
 
 | 步骤 | 在工作室里做什么 |
 | --- | --- |
@@ -48,12 +78,12 @@ cd VoiceDesignStudio
 
 **想给自己的视频配音？** 第一篇新稿生成后，打开「我的声音」，找到这位讲解者，点「读新文稿」。试读不会占用三篇听审稿。改用正式版读稿会新建草稿，保留原版。
 
-**怎样加快生成？** 已安装[加速组件](docs/amd-runtime.md)时默认自动加速，按设备和任务选择适用方式。每条录音下方显示实际生成方式，首次准备可能较慢。要对比，可在页首切换到「标准生成」，展开「写听感 / 再生成」，点「按相同设置再生成一条」。工作室会保留原录音，记得在比较后切回自动加速。
-
 <details>
 <summary>了解声音设计和新稿试读使用的模型</summary>
 
 [VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) 根据描述生成声音。[Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) 用样音和文字在新稿中延续音色。两者使用同一个官方 Python 库 [`qwen-tts==0.1.1`](https://pypi.org/project/qwen-tts/0.1.1/)，[模型版本单独锁定](docs/verification.md)。
+
+</details>
 
 </details>
 

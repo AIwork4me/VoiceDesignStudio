@@ -24,7 +24,7 @@
         <div class="options">
           <div class="switch" role="group" aria-label="生成方式"></div>
           <small
-            >默认自动加速。工作室会为不同任务选择合适的方式，条件不符时使用标准速度。选择会保存在本机，仅影响后续新任务。</small
+            >默认采用经无损对照验证的加速方式。按任务和设备自动选择，条件不符时切回标准生成。选择会保存在本机，仅影响后续新任务。</small
           >
         </div>
       </details>
@@ -41,7 +41,7 @@
       </div>
       <p>
         点「我的声音」就能听「女工程师 · 像同事聊天」。选「用这条样音新建试读」可以直接填新稿。
-        想另选声音，点「新建声音」再生成候选。草稿自动保存在本机。
+        想试一分半讲解，选「用三段示例试读」，每段都用同一条样音。想另选声音，点「新建声音」再生成候选。草稿自动保存在本机。
       </p>
       <ol>
         <li>
@@ -84,7 +84,7 @@
     <form method="dialog">
       <h2 id="readerName"></h2>
       <label for="scriptInput"
-        >粘贴一段与样音不同的新文稿。建议先用一小段听听语气。</label
+        >粘贴新文稿。每讲完一个意思就换行，长段会按标点自动拆开。</label
       >
       <textarea
         id="scriptInput"
@@ -92,6 +92,7 @@
         autofocus
         placeholder="在这里写下要讲的内容，可以分段。"
       ></textarea>
+      <label><input type="checkbox" id="splitReading" checked> 分段讲解 · 推荐，每段都用同一条样音</label>
       <small>这次试读会单独保存。使用正式版时会另建草稿，保留原版。</small>
       <div class="buttons">
         <button value="cancel">取消</button>

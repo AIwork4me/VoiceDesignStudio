@@ -1,0 +1,16 @@
+{
+  "commit": "97b588fa7628558c7286a658416bd51929b4cb9a",
+  "sha256": {
+    "__init__.py": "afc08d99fc52e50da998bf1556677d779b1ffe83eed007e8561e9ded33c69ed9",
+    "attention.py": "e66ca7de1e6e8c19fecc677e483f8407e057f82d69874aefa2d1c21a0ae353e0",
+    "checked_860m.py": "c3d8e9b78749bb7ef913bd31aee210bc54e6710cb29a238d88c98f5dfa8e1ea6",
+    "core.py": "64e94355f5df2c21c8a7ec1c465a17edcdc9ba853db4cde8b93a804926aed9ea",
+    "fused_860m.py": "5b8082edafadbe25b2afdf33d2ee4e199861fb676d4a6e03720570b682b9404a",
+    "gemv_860m.py": "d7b8f2ec57c7348542edc2cdf1b022e2c281ad5a64c857676a52a2de300c3907",
+    "gfx1152.py": "eac56b8cb847eaddc0b894481bbebb0b58dedaa0f769d22a75815a1b65d53151",
+    "gfx1152_f4.py": "12b7900ec9c68da85b6570ef63b77deb275a2283fc41eb440333614bc4e58720",
+    "miopen_860m.py": "436ea322ee18cf76051f4f5653891cec244bc6e49ec4919b6c2d76bd90085af8",
+    "select.py": "81c656cb9fa1d0a7f84dc2c340e7e5e4bdd80abdebd750a62603cf6079bdfdc6",
+    "selftest.py": "7946a860cb3a457b74788e90c2aa837055ecad0a963eaae7669175b103087726"
+  }
+}

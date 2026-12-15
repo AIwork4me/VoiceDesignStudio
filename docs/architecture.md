@@ -22,6 +22,8 @@ flowchart LR
 | [example.json](../studio/example.json) | F01 prompt, original script, dictionary v1.8.0 and validation scripts |
 | [domain.py](../studio/domain.py) | Revision state, input ranges, stale readings and per-occurrence review |
 | [engine.py](../studio/engine.py) · [runtime.py](../studio/runtime.py) | Model IDs, pinned revisions, pronunciation, inference, GPU checks and WAV verification |
+| [narration.py](../studio/narration.py) · [gallery.py](../studio/gallery.py) | Paragraph selection, fixed reference, curated 90-second example and separate joined WAV export |
+| [qtt_runtime/](../qtt_runtime/) | Pinned acceleration code and platform checks for fresh installations |
 | [assets.py](../studio/assets.py) | Snapshot, checksums, export and import as an unapproved draft |
 
 ### Trace a change

@@ -11,6 +11,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from .narration import paragraphs, pause_samples
 from .runtime import (
     capture_backend,
     gpu_model,
@@ -378,24 +379,24 @@ def generate_items(m, folder, job, stage, checkpoint):
             import numpy as np
             import soundfile as sf
 
-            pieces = re.findall(
-                r".+?(?:\n+|(?<=。)(?=.{200})|\Z)",
-                item["display_text"],
-                re.DOTALL,
-            )
-            require(
-                "".join(pieces) == item["display_text"] and len(pieces) > 1,
-                "请用换行标出自然段",
-            )
-            parts = []
-            waves = []
+            pieces = paragraphs(item["display_text"])
+            require(len(pieces) > 1, "请用换行标出自然段")
+            parts, waves = [], []
+            cursor = 0
             for n, t in enumerate(pieces):
                 checkpoint()
                 stage(f"按段合成 {n + 1}/{len(pieces)}")
-                p = m.generate(item | spec(t, item["dictionary"]))
-                p["start_sample"] = sum(map(len, waves))
+                p = m.generate(item | spec(t, item["dictionary"]) | dict(segment=False))
+                rate = p["rate"]
+                require(not parts or parts[0]["rate"] == rate, "分段采样率不一致")
+                gap = pause_samples(n, len(pieces), rate)
+                if gap:
+                    waves.append(np.zeros(gap, dtype=np.float32))
+                p.update(start_sample=cursor + gap, pause_samples=gap)
                 parts.append(p)
-                waves.append(sf.read(verify(p))[0])
+                wave, _ = sf.read(verify(p), dtype="float32")
+                waves.append(wave)
+                cursor += gap + len(wave)
             r = record(np.concatenate(waves), parts[0]["rate"]) | item
             r.update(
                 parts=parts,

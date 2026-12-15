@@ -17,7 +17,7 @@ QTT_VERSION = "1.1.0"
 
 
 def acceleration_mode():
-    """Discover the optional runtime without importing torch into the web service."""
+    """Discover the bundled runtime without importing torch into the web service."""
     setting = os.getenv("VDS_QTT")
     if setting is not None:
         return setting

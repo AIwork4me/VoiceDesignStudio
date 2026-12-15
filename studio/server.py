@@ -303,6 +303,8 @@ def action(q):
         require(type(q.get("enabled")) is bool, "请选择生成方式")
         state["accelerate"] = q["enabled"]
         return
+    if a == "engineerDemo":
+        return put(gallery.narration_draft())
     if a == "engineer":
         return put(gallery.draft())
     if a == "new":
@@ -324,7 +326,7 @@ def action(q):
         if p["status"] == "APPROVED":
             p = fork(p)
         p["custom"] = label(q["text"])
-        return identity_action(p, {"action": "extra"})
+        return identity_action(p, q | {"action": "extra"})
     if a == "copy":
         return fork(p)
     require(p["status"] != "APPROVED", "正式版本不可修改。请创建新版本")
@@ -447,6 +449,24 @@ def engineer_sample():
         return JSONResponse({"error": "请恢复案例库中的定版样音"}, 409)
 
 
+@app.get("/engineer-90s.wav")
+def narration_sample():
+    try:
+        return FileResponse(gallery.narration_sample(), media_type="audio/wav")
+    except (OSError, ValueError):
+        return JSONResponse({"error": "请恢复案例库中的分段讲解"}, 409)
+
+
+@app.get("/narration/{id}")
+def narration_export(id: str):
+    try:
+        meta = load(path(id, ".json"), {})
+        require(meta.get("id") == id, "请先生成正文")
+        return Response(gallery.with_opening(meta), media_type="audio/wav")
+    except (OSError, ValueError, KeyError):
+        return JSONResponse({"error": "无法拼接，请检查开场和正文原文件"}, 409)
+
+
 @app.get("/audio/{id}")
 def audio(id: str, listen: bool = False):
     if not re.fullmatch("[a-f0-9]{24}", id):
@@ -565,6 +585,8 @@ def view():
             dict(
                 application="VoiceDesignStudio",
                 engineer=gallery.NAME if gallery.FILE.is_file() else None,
+                opening_sha=gallery.DIGEST,
+                long_sample=(gallery.LONG / "sample.wav").is_file(),
                 comparison=comparison(),
                 acceleration=acceleration_enabled()
                 if acceleration_mode() == "auto"
@@ -694,7 +716,13 @@ def identity_action(p, q):
             transcript=p["transcript"],
             checks=q["confirm"],
         )
-        submit("Base", [clone_item(p, p["tests"][0])], ["0"], "新稿 A", ref)
+        submit(
+            "Base",
+            [clone_item(p, p["tests"][0], continuous=q.get("continuous") is True)],
+            ["0"],
+            "新稿 A",
+            ref,
+        )
         return
     require(p.get("confirmed"), "请先确认样音")
     ref = reference(p)
@@ -712,8 +740,11 @@ def identity_action(p, q):
             "请选择要重试的新稿",
         )
         items = [
-            clone_item(p, p["custom"] if i == "extra" else p["tests"][int(i)])
-            | dict(segment=q.get("segment", False))
+            clone_item(
+                p,
+                p["custom"] if i == "extra" else p["tests"][int(i)],
+                continuous=q.get("continuous") is True,
+            )
             for i in keys
         ]
         submit("Base", items, keys, "新文案", ref)

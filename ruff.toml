@@ -1,3 +1,5 @@
+# Byte-pinned upstream sources are verified in tests/test_bundled_runtime.py.
+extend-exclude = ["qtt_runtime"]
 target-version = "py312"
 line-length = 88
 

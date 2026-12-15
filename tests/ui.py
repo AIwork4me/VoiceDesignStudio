@@ -140,6 +140,7 @@ def check_readings(browser, errors):
             page.click("#library")
             page.click("[data-action=audition]")
             expect(page.locator("#startReading")).to_be_disabled()
+            expect(page.locator("#splitReading")).to_be_checked()
             page.fill("#scriptInput", "第一段。\n第二段。")
             expect(page.locator("#startReading")).to_be_enabled()
             page.keyboard.press("Escape")
@@ -242,13 +243,21 @@ def main():
         expect(page.locator('audio[src="/engineer.wav"]')).to_have_js_property(
             "duration", 14.48
         )
+        expect(page.locator('audio[src="/engineer-90s.wav"]')).to_have_js_property(
+            "duration", 89.86
+        )
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        click(page, "engineerDemo")
+        expect(page.locator("#splitFirst")).to_be_checked()
+        assert len(page.input_value("#firstScript").strip().split("\n\n")) == 3
+        page.click("#library")
         click(page, "engineer")
         expect(page.locator("#transcript")).to_have_value(get()["p"]["transcript"])
         expect(page.locator("#confirm0")).not_to_be_checked()
         page.fill("#firstScript", "这是一篇新的讲解。")
         page.click("#library")
         assert get()["p"]["tests"][0] == "这是一篇新的讲解。"
-        assert len(get()["lib"]) == 3 and not get()["job"]
+        assert len(get()["lib"]) == 4 and not get()["job"]
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.close()
     with sync_playwright() as pw:
