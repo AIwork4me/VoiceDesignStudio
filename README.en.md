@@ -33,6 +33,8 @@ Setup installs pinned dependencies in `.venv`, checks the GPU and opens [the Stu
 4. **Verify** · Compare A, B and C with the reference. Check each occurrence of the sample's 32 terms and pauses. Dictionary edits invalidate only readings whose spoken text changed.
 5. **Save** · Keep a draft at any time. After listening review, save the approved version. Use **我的声音 → 读新文稿** to read your own script as soon as the first new reading is ready. Imports require fresh review.
 
+To compare edits on one take, open **调节节奏与空间感**. **收紧长停顿** shortens long quiet gaps. **轻微空间感** adds subtle early reflections. Both are optional. **下载调整版 WAV** saves a copy. The original remains the reference for future readings.
+
 The Studio pins the official [`qwen-tts==0.1.1` Python package](https://pypi.org/project/qwen-tts/0.1.1/) and [two Qwen3-TTS model revisions](docs/verification.md) independently. VoiceDesign creates candidates from descriptions. Base uses the original WAV and transcript as context for each new script. A seed alone cannot preserve identity.
 
 ## Data and privacy

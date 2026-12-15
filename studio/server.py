@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 from copy import deepcopy
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from .assets import package, snapshot, unpack
 from .domain import (
@@ -450,6 +450,35 @@ def audio(id: str, listen: bool = False):
     return FileResponse(p, media_type="audio/wav")
 
 
+@app.get("/listening/{id}")
+def listening_copy(
+    id: str, pace: bool = False, room: bool = False, listen: bool = False
+):
+    """Use the same checked source as the player. Never replace the original."""
+    if not (pace or room):
+        return JSONResponse({"error": "请先选择一项调节。"}, 400)
+    source = audio(id, listen)
+    if not isinstance(source, FileResponse):
+        return source
+    timing_source = None
+    if pace and listen:
+        original = audio(id)
+        if not isinstance(original, FileResponse):
+            return original
+        timing_source = original.path
+    from .listening import render_copy
+
+    try:
+        content = render_copy(
+            source.path, pace=pace, room=room, timing_source=timing_source
+        )
+    except ImportError:
+        return JSONResponse({"error": "缺少音频处理组件，请检查工作室安装。"}, 503)
+    except (ValueError, RuntimeError, OSError):
+        return JSONResponse({"error": "这条录音暂时无法调节，可以继续听原音。"}, 422)
+    return Response(content=content, media_type="audio/wav")
+
+
 @app.get("/state")
 def view():
     with LOCK:
@@ -476,6 +505,11 @@ def view():
                     "archived",
                     "identity",
                 )
+            }
+            | {
+                "preview": v["candidates"][0]["id"]
+                if not v.get("selected") and len(v["candidates"]) == 1
+                else None
             }
             for v in state["voices"].values()
         ]

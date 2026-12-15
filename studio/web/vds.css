@@ -304,8 +304,36 @@ details,
   line-height: 1.85;
 }
 #rating input:not([type="checkbox"]),
-.card input {
+.card input:not([type="checkbox"]) {
   width: 100%;
+}
+.listening-body {
+  background: #f3f8f6;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 14px;
+}
+.listening-body label {
+  cursor: pointer;
+  font-weight: 600;
+}
+.adjusted:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.adjusted audio {
+  flex-basis: 100%;
+  min-width: 100%;
+  order: 0;
+}
+.adjusted a {
+  font-weight: 600;
+}
+.card .listening[open] {
+  order: 2;
 }
 #remainingChecks ul {
   padding-left: 20px;
@@ -530,7 +558,7 @@ html {
   footer .primary {
     width: 100%;
   }
-  .card audio {
+  .card > audio {
     order: 2;
     min-width: 100%;
   }

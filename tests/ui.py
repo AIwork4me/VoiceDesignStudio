@@ -54,6 +54,38 @@ def check_readings(browser, errors):
             page.goto(url)
             expect(page.locator("#inference")).to_be_hidden()
             expect(page.locator(".card")).to_contain_text("已加速")
+            # The light browser environment has no audio stack. Substitute
+            # only the response body. tests.test_listening covers the real DSP.
+            queries = []
+
+            def preview(route):
+                queries.append(route.request.url)
+                route.fulfill(
+                    path=root / "media" / (records[0]["id"] + ".wav"),
+                    content_type="audio/wav",
+                )
+
+            page.route("**/listening/**", preview)
+            panel = page.locator(".card .listening")
+            panel.locator("summary").click()
+            panel.get_by_label("收紧长停顿").check()
+            expect(panel.locator("a")).to_be_visible()
+            assert "pace=true&room=false" in queries[-1]
+            panel.get_by_label("轻微空间感").check()
+            expect(panel.locator("a")).to_have_attribute(
+                "download", records[0]["id"] + "-pace-room.wav"
+            )
+            assert "pace=true&room=true" in queries[-1]
+            assert page.evaluate(
+                "document.documentElement.scrollWidth<=window.innerWidth"
+            )
+            panel.get_by_label("收紧长停顿").uncheck()
+            expect(panel.locator("a")).to_have_attribute(
+                "download", records[0]["id"] + "-room.wav"
+            )
+            panel.get_by_label("轻微空间感").uncheck()
+            expect(panel.locator("audio")).to_have_count(0)
+            assert not get()["job"] and not get()["p"]["reviews"]
             click(page, "pick")
             expect(page.locator("[data-action=choose]")).to_contain_text("声音 A")
             for n in (2, 3, 4, 5):

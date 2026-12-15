@@ -78,6 +78,70 @@ const area = (k, v, rows = 4) =>
   `<textarea id="${k}" rows="${rows}">${esc(v)}</textarea>`;
 const audio = (id, listen = false) =>
   `<audio controls preload="metadata" src="/audio/${id}?listen=${listen}"></audio>`;
+function listeningTools(r, listen = false) {
+  return `<details class="listening" data-source="${esc(r.id)}" data-listen="${listen}" data-seconds="${r.seconds}">
+    <summary>调节节奏与空间感</summary>
+    <div class="listening-body">
+      <small>先听上面的录音，再勾选一项对比。只调整试听和下载副本，做样音时仍用原音。</small>
+      <div class="row">
+        <label><input type="checkbox" name="pace"> 收紧长停顿</label>
+        <label><input type="checkbox" name="room"> 轻微空间感</label>
+      </div>
+      <small>只缩短偏长的安静段，语调和说话速度保持原样。空间感会加入轻微的房间反射声。</small>
+      <div class="adjusted"></div>
+    </div>
+  </details>`;
+}
+document.addEventListener("change", (e) => {
+  const panel = e.target.closest(".listening");
+  if (!panel) return;
+  const pace = panel.querySelector("[name=pace]").checked;
+  const room = panel.querySelector("[name=room]").checked;
+  const { source, listen, seconds } = panel.dataset;
+  const output = panel.querySelector(".adjusted");
+  output.querySelector("audio")?.pause();
+  output.replaceChildren();
+  if (!pace && !room) return;
+  const url =
+    `/listening/${source}?` + new URLSearchParams({ pace, room, listen });
+  const player = document.createElement("audio");
+  player.controls = true;
+  player.setAttribute("aria-label", "调整后试听");
+  const status = document.createElement("small");
+  status.setAttribute("role", "status");
+  status.textContent = "正在准备试听副本…";
+  output.append(player, status);
+  player.onloadedmetadata = () => {
+    if (!player.isConnected) return;
+    const saved = +seconds - player.duration;
+    status.textContent =
+      `调整后 ${player.duration.toFixed(2)} 秒` +
+      (pace
+        ? saved > 0.01
+          ? ` · 缩短 ${saved.toFixed(2)} 秒`
+          : " · 没有适合缩短的长停顿"
+        : "");
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${source}${pace ? "-pace" : ""}${room ? "-room" : ""}${listen === "true" ? "-listen" : ""}.wav`;
+    link.textContent = "下载调整版 WAV";
+    output.querySelector("a")?.remove();
+    output.append(link);
+  };
+  player.onerror = () => {
+    status.textContent =
+      "调整版暂时无法播放，请检查录音和本机音频组件。上方可以继续试听。";
+  };
+  player.src = url;
+});
+document.addEventListener(
+  "toggle",
+  (e) => {
+    if (e.target.matches?.(".listening:not([open])"))
+      e.target.querySelector("audio")?.pause();
+  },
+  true,
+);
 const row = (s) => `<div class="row line">${s}</div>`;
 const field = (k, t, v) =>
   `<label>${esc(t)} <input id="${k}" value="${esc(v)}"></label>`;
@@ -199,7 +263,7 @@ const titles = [
 ];
 const hints = [
   "可以直接用下面的设置试听。想换风格，就改一改声音描述，或换成你自己的文稿。",
-  "先听语气和节奏，再听术语和停顿。默认尽量统一音量，选定后会使用原始录音。",
+  "先闭眼听一句，像有人在跟你讲吗？再听整段，留意换气、重音和术语。喜欢音色但觉得拖，可以试试「收紧长停顿」。",
   "以后读新稿时，工作室会参考这条原音。跟着录音核对下方文字，听到漏读或错读就回去换一条。",
   "先听样音，再逐篇听新稿。三篇都核对完，才能保存为正式声音。想试自己的文稿，去「我的声音」点「读新文稿」。",
   "草稿已保存在本机。保存正式版后仍可用它读新文稿，想改声音时可以创建新版本。",
@@ -305,6 +369,7 @@ function setup() {
   );
 }
 const tones = {
+  更流畅: "一个意思连着讲完，轻轻带过连接词，转折时再停一下。",
   慢一点: "讲完一个步骤，停一下再继续。遇到数字时放慢语速。",
   更有热情: "讲到意想不到的结果时，语气里透出发现新事物的兴奋。",
   更像聊天: "像坐在同事旁边，一起弄懂这个问题，少一点播音腔。",
@@ -360,6 +425,7 @@ function cast() {
         ${btn("pick", picked ? "已选择 ✓" : "选这个声音", "", r.id)}
         <div class="card-bottom">${generationInfo(r)}
         ${r.listen || raw ? "" : "<small>此条播放原音</small>"}
+        ${listeningTools(r, !raw && !!r.listen)}
         ${detail(
           "写听感 / 再生成",
           field("note" + i, "听感备注", p.feedback[r.id]) +
@@ -428,7 +494,12 @@ function render() {
 document.addEventListener(
   "error",
   (e) => {
-    if (e.target instanceof HTMLAudioElement && e.target.error)
+    if (
+      e.target instanceof HTMLAudioElement &&
+      e.target.error &&
+      !e.target.closest(".adjusted") &&
+      e.target.isConnected
+    )
       error("音频缺失、损坏或无法解码，请恢复备份或重新生成。");
   },
   true,
@@ -731,6 +802,7 @@ function review() {
       ? '<section id="reading">' +
         audio(r.id) +
         generationInfo(r) +
+        listeningTools(r) +
         '<p class="script">' +
         esc(r.display_text) +
         "</p>" +
@@ -836,7 +908,7 @@ function voices() {
         (
           x,
         ) => `<section class="box library"><strong>${esc(x.name)} · v${x.revision}</strong>　${x.archived ? "已归档 · " : ""}${x.status === "APPROVED" ? "正式版" : "草稿 · 第 " + x.step + " 步"}${x.id === p.id ? " · 当前" : ""}
- ${x.selected ? audio(x.selected) : ""}<div class="buttons">${btn("open", "打开", "", x.id) + btn("duplicate", "创建新版本", "link", x.id) + btn("toggle", x.archived ? "取消归档" : "归档", "link", x.id)}
+ ${x.selected ? audio(x.selected) : x.preview ? "<small>候选试听 · 尚未选为样音</small>" + audio(x.preview) : ""}<div class="buttons">${btn("open", "打开", "", x.id) + btn("duplicate", "创建新版本", "link", x.id) + btn("toggle", x.archived ? "取消归档" : "归档", "link", x.id)}
  ${(x.identity ? btn("audition", "读新文稿", "", x.id) : "") + (x.selected ? btn("package", "导出声音包", "link", x.id) : "")}</div></section>`,
       )
       .join("")
@@ -853,6 +925,7 @@ function readings() {
         "</b>" +
         audio(x.id) +
         generationInfo(x) +
+        listeningTools(x) +
         detail("查看文稿", pre(x.display_text)) +
         "</section>",
     )
