@@ -29,15 +29,28 @@ DEFAULTS = defaults() or dict(
     max_new_tokens=8192,
 )
 
+DEFAULT_VOICE = {
+    "name": "女工程师 · 科技讲解",
+    "description": (
+        "一位三十岁左右的女工程师，热爱技术，思维敏捷，善于把复杂问题讲明白。"
+        "中低音，声线温暖通透，带自然的胸腔共鸣。"
+        "你正和身边的同事一起看屏幕，兴致勃勃地解释刚发现的规律。"
+        "用日常交谈的音量，语速明快，顺着思路往前讲。"
+        "问完就接着说，相关的词一气呵成，讲到关键差别才稍作停顿，轻轻强调那个词。"
+        "句尾利落收住。"
+        "普通话自然，英文术语和数字清楚地融进句子里。"
+    ),
+}
+
 
 def blank():
     return dict(
         id=uid(),
         revision=1,
-        name="F01",
+        name=DEFAULT_VOICE["name"],
         status="DRAFT",
         step=1,
-        description="",
+        description=DEFAULT_VOICE["description"],
         text=EXAMPLE["text"],
         dictionary=DICT,
         params=DEFAULTS | dict(language="Auto", non_streaming_mode=True),
@@ -112,7 +125,7 @@ def check_params(p):
     require(type(p["count"]) is int and 1 <= p["count"] <= 5, "候选数量为 1–5")
     require(
         p["seed"] is None or type(p["seed"]) is int and 0 <= p["seed"] < 2**32,
-        "Seed 请填 0 到 4294967295 的整数",
+        "随机编号请填 0 到 4294967295 的整数",
     )
 
 
@@ -187,24 +200,28 @@ def summary(p):
     hits = {}
     passed = set()
     bad = set()
+    review_status = {}
     if not p["name"].strip():
         todo.append("填写声音名称")
     if not p.get("confirmed") or not p.get("identity"):
-        todo.append("确认参考与固化身份")
+        todo.append("在第 3 步确认样音和朗读内容")
     for k in "012":
         title = "ABC"[int(k)]
         r = p["results"].get(k)
         if not r:
+            review_status[k] = "待生成"
             todo.append("生成新稿 " + title)
             continue
         v = p["reviews"].get(k, {})
-        if (
+        incomplete = (
             v.get("answers") != [1, 1, 1]
             or not v.get("complete")
             or not v.get("pause")
             or v.get("sha") != r["sha256"]
-        ):
-            todo.append(title + " 听审与完整性")
+        )
+        if incomplete:
+            todo.append("听完新稿 " + title + "，完成三项评价和两项确认")
+        unchecked = 0
         hits[k] = occurrences(r["display_text"])
         for term, positions in hits[k].items():
             covered.add(term)
@@ -214,12 +231,17 @@ def summary(p):
                 passed.add(term)
             else:
                 bad.add(term)
-    if len({r["spoken_text"].strip() for r in p["results"].values()}) < 3:
-        todo.append("三篇不同的新稿")
+                unchecked += 1
+        review_status[k] = (
+            "待评价" if incomplete else "待核对读音" if unchecked else "已核对"
+        )
+    have_all = all(k in p["results"] for k in "012")
+    if have_all and len({p["results"][k]["spoken_text"].strip() for k in "012"}) < 3:
+        todo.append("三篇新稿的朗读内容需要互不相同")
     passed -= bad
     if bad:
         todo.append(f"{len(bad)} 项术语或停顿待逐次核对")
-    if len(covered) < len(TERMS):
+    if have_all and len(covered) < len(TERMS):
         todo.append("未覆盖 " + "、".join(t for t in TERMS if t not in covered))
     score = None
     if p["scores"]:
@@ -234,6 +256,7 @@ def summary(p):
             todo.append("评分低于建议值 90，请记录说明并复审")
     return dict(
         ready=not todo,
+        review_status=review_status,
         todo=todo,
         hits=hits,
         passed=len(passed),
@@ -246,7 +269,7 @@ def clone_item(p, text):
     return spec(text, p["dictionary"]) | dict(
         params=defaults("Base")
         | dict(language=p["params"]["language"], non_streaming_mode=True),
-        seed=42,
+        seed=97 if pick(p).get("type") == "engineer-v1" else 42,
     )
 
 

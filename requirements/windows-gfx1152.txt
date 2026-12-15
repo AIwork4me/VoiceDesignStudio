@@ -1,0 +1,3 @@
+-r windows-common.txt
+amd-torch-device-gfx1152==2.14.0+rocm10.2.0
+rocm-sdk-device-gfx1152==10.2.0

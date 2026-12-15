@@ -4,6 +4,7 @@
 
 | 应用场景 | 适合声音 | 描述 | Sample audio |
 | --- | --- | --- | --- |
+| GPU 技术短视频 | 女工程师，轻声提问，像同事在身边讲解 | [像同事聊天](engineer-conversation/) | [试听固定样音 · 14.48 秒](engineer-conversation/sample.wav) |
 | 天文馆亲子导览 | 温暖的普通话女声，中低音，语速舒缓 | [八分钟前的阳光](planetarium-guide/) | [试听合成样音 · 12.72 秒](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/planetarium-guide/sample.mp3) |
 
 ## 提交一份案例

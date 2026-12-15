@@ -15,10 +15,12 @@ from contextlib import asynccontextmanager
 from copy import deepcopy
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
+from . import gallery
 from .assets import package, snapshot, unpack
 from .domain import (
+    DEFAULT_VOICE,
     DEFAULTS,
     available,
     blank,
@@ -50,7 +52,7 @@ from .engine import (
     uid,
     verify,
 )
-from .runtime import check_version
+from .runtime import acceleration_mode, check_version
 
 PORT = int(os.getenv("VDS_PORT", "8787"))
 URL = f"http://127.0.0.1:{PORT}"
@@ -177,13 +179,20 @@ def runtime_error():
     return ""
 
 
-def submit(kind, items, keys, title, ref=None, download=False):
+def acceleration_enabled():
+    return acceleration_mode() == "auto" and state.get("accelerate", True)
+
+
+def submit(kind, items, keys, title, ref=None, download=False, accelerate=None):
     error = runtime_error()
     require(not error, error)
     require(
         available(kind) or download,
-        kind + " 尚未准备，请点击准备模型，已完成的声音仍在。",
+        "请先下载本步骤的语音模型。已有录音会保留。",
     )
+    if accelerate is None:
+        accelerate = acceleration_enabled()
+    accelerate = bool(accelerate and not download and acceleration_mode() == "auto")
     j = dict(
         id=uid(),
         keys=keys,
@@ -192,12 +201,20 @@ def submit(kind, items, keys, title, ref=None, download=False):
         state="RUNNING",
         message="正在准备",
         seeds=[s["seed"] for s in items],
+        accelerate=accelerate,
     )
     folder = jobdir(j)
     folder.mkdir(parents=True)
     save(
         folder / "request.json",
-        dict(kind=kind, items=items, title=title, ref=ref, download=download),
+        dict(
+            kind=kind,
+            items=items,
+            title=title,
+            ref=ref,
+            download=download,
+            accelerate=accelerate,
+        ),
     )
     state["job"] = j
     persist()
@@ -221,15 +238,17 @@ def design(p, q):
     seeds = [(seed + i) % 2**32 for i in range(n)]
     if q["action"] == "repeat":
         r = pick(p, q["id"])
+        require(not gallery.matches(r), "这条样音已经剪辑，请直接使用定版录音")
         require(r["host"]["revision"] == REVS["VoiceDesign"], "模型版本已变化")
         seeds = [r["seed"]]
         s = {k: r[k] for k in s}
+        s["compare_to"] = {"id": r["id"], "sha256": r["sha256"]}
     p["step"] = 2
     submit(
         "VoiceDesign",
         [s | dict(seed=x) for x in seeds],
         ["design"] * len(seeds),
-        "候选",
+        "声音",
     )
 
 
@@ -279,6 +298,13 @@ def action(q):
         (jobdir(j) / "cancel").touch()
         return
     require(j.get("state") != "RUNNING", "已有任务运行中")
+    if a == "acceleration":
+        require(acceleration_mode() == "auto", "当前服务未开启加速")
+        require(type(q.get("enabled")) is bool, "请选择生成方式")
+        state["accelerate"] = q["enabled"]
+        return
+    if a == "engineer":
+        return put(gallery.draft())
     if a == "new":
         return put(blank())
     if a == "open":
@@ -294,7 +320,7 @@ def action(q):
         os.startfile(str(ROOT / p.get("folder", "")))
         return
     if a == "audition":
-        require(p.get("identity"), "请先完成身份固化")
+        require(p.get("identity"), "请先确认样音并生成第一篇新稿")
         if p["status"] == "APPROVED":
             p = fork(p)
         p["custom"] = label(q["text"])
@@ -413,6 +439,14 @@ def ui(name: str):
     return JSONResponse({}, 404)
 
 
+@app.get("/engineer.wav")
+def engineer_sample():
+    try:
+        return Response(gallery.sample(), media_type="audio/wav")
+    except (OSError, ValueError):
+        return JSONResponse({"error": "请恢复案例库中的定版样音"}, 409)
+
+
 @app.get("/audio/{id}")
 def audio(id: str, listen: bool = False):
     if not re.fullmatch("[a-f0-9]{24}", id):
@@ -426,6 +460,71 @@ def audio(id: str, listen: bool = False):
     if meta and sha(p) != (meta.get("listen", {}) if listen else meta).get("sha256"):
         return JSONResponse({"error": "音频校验失败"}, 409)
     return FileResponse(p, media_type="audio/wav")
+
+
+@app.get("/listening/{id}")
+def listening_copy(
+    id: str, pace: bool = False, room: bool = False, listen: bool = False
+):
+    """Use the same checked source as the player. Never replace the original."""
+    if not (pace or room):
+        return JSONResponse({"error": "请先选择一项调节。"}, 400)
+    source = audio(id, listen)
+    if not isinstance(source, FileResponse):
+        return source
+    timing_source = None
+    if pace and listen:
+        original = audio(id)
+        if not isinstance(original, FileResponse):
+            return original
+        timing_source = original.path
+    from .listening import render_copy
+
+    try:
+        content = render_copy(
+            source.path, pace=pace, room=room, timing_source=timing_source
+        )
+    except ImportError:
+        return JSONResponse({"error": "缺少音频处理组件，请检查工作室安装。"}, 503)
+    except (ValueError, RuntimeError, OSError):
+        return JSONResponse({"error": "这条录音暂时无法调节，可以继续听原音。"}, 422)
+    return Response(content=content, media_type="audio/wav")
+
+
+def comparison():
+    """Optional, read-only audition set. Keep edits out of the model references."""
+    try:
+        bundle = load(ROOT / "comparison.json")
+        if not bundle or not 2 <= len(bundle["takes"]) <= 6:
+            return None
+        takes = []
+        for t in bundle["takes"]:
+            key = t["id"]
+            if not path(key).is_file() or not path(key, ".json").is_file():
+                return None
+            takes.append(dict(id=key, name=label(t["name"]), note=label(t["note"])))
+        result = dict(title=label(bundle["title"]), takes=takes)
+        cues = bundle.get("cues")
+        if (
+            isinstance(cues, list)
+            and 1 <= len(cues) <= 8
+            and all(
+                isinstance(cue, list)
+                and len(cue) == 2
+                and type(cue[0]) in (int, float)
+                and 0 <= cue[0] < 86400
+                and isinstance(cue[1], str)
+                and cue[1].strip()
+                for cue in cues
+            )
+            and cues[0][0] == 0
+            and all(a[0] < b[0] for a, b in zip(cues, cues[1:]))
+        ):
+            result["cues"] = cues
+        return result
+    except (KeyError, TypeError, OSError, ValueError):
+        # A partial or invalid optional set must not prevent opening a draft.
+        return None
 
 
 @app.get("/state")
@@ -455,16 +554,27 @@ def view():
                     "identity",
                 )
             }
+            | {
+                "preview": v["candidates"][0]["id"]
+                if not v.get("selected") and len(v["candidates"]) == 1
+                else None
+            }
             for v in state["voices"].values()
         ]
         return deepcopy(
             dict(
                 application="VoiceDesignStudio",
+                engineer=gallery.NAME if gallery.FILE.is_file() else None,
+                comparison=comparison(),
+                acceleration=acceleration_enabled()
+                if acceleration_mode() == "auto"
+                else None,
                 runtime_error=runtime_error(),
                 p=p,
                 lib=lib,
                 job=j,
                 example=EXAMPLE,
+                default_voice=DEFAULT_VOICE,
                 defaults=DEFAULTS,
                 terms=TERMS,
                 models={k: available(k) for k in REVS},
@@ -576,7 +686,7 @@ def identity_action(p, q):
             "请填写名称并完成三项试听确认",
         )
         ref = reference(p)
-        require(available("Base"), "请准备 Base 模型")
+        require(available("Base"), "请先下载试读新稿模型")
         p["confirmed"] = dict(
             time=time.time(),
             sha=ref["sha256"],
@@ -586,10 +696,10 @@ def identity_action(p, q):
         )
         submit("Base", [clone_item(p, p["tests"][0])], ["0"], "新稿 A", ref)
         return
-    require(p.get("confirmed"), "请先确认参考声音")
+    require(p.get("confirmed"), "请先确认样音")
     ref = reference(p)
     if a in ("test", "remaining", "extra"):
-        require(p.get("identity"), "请先完成首段身份验证")
+        require(p.get("identity"), "请先用选好的声音生成第一篇新稿")
         keys = (
             [k]
             if a == "test"
@@ -708,7 +818,7 @@ def identity_action(p, q):
         require(
             ref["sha256"] == p["confirmed"]["sha"]
             and p["transcript"] == p["confirmed"]["transcript"],
-            "参考或转录已变化",
+            "样音或文字有改动，请重新确认",
         )
         from .engine import hash_text
 

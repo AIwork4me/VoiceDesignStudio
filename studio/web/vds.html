@@ -18,12 +18,112 @@
             stroke-linecap="round"
           /></svg
         >声音设计工作室</strong
-      ><span class="en">Voice Design Studio</span
-      ><button id="library">我的声音</button>
+      >
+      <details id="inference" hidden>
+        <summary></summary>
+        <div class="options">
+          <div class="switch" role="group" aria-label="生成方式"></div>
+          <small
+            >默认自动加速。工作室会为不同任务选择合适的方式，条件不符时使用标准速度。选择会保存在本机，仅影响后续新任务。</small
+          >
+        </div>
+      </details>
+      <button id="howto" class="link" aria-haspopup="dialog">使用帮助</button>
+      <button id="library">我的声音</button>
+      <button data-action="new" id="newVoice">新建声音</button>
     </div>
   </header>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <form method="dialog">
+      <div class="row line">
+        <h2 id="guideTitle">从第一次试听到反复配音</h2>
+        <button autofocus>关闭</button>
+      </div>
+      <p>
+        点「我的声音」就能听「女工程师 · 像同事聊天」。选「用这条样音新建试读」可以直接填新稿。
+        想另选声音，点「新建声音」再生成候选。草稿自动保存在本机。
+      </p>
+      <ol>
+        <li>
+          <b>描述声音</b
+          >　写明谁在讲、对谁讲、怎么讲。试听文稿里放一句提问和几个常用术语，方便比较。
+        </li>
+        <li>
+          <b>挑选声音</b
+          >　先听哪位讲得自然，再听数字和英文。都不合适就再生成一组，或只改一个特点再听。
+        </li>
+        <li>
+          <b>确认样音</b
+          >　跟着录音逐字核对。新稿会参考这条录音，遇到漏读、杂音或发音错误，回去换一条。
+        </li>
+        <li>
+          <b>试读新稿</b>　对照样音听 A、B、C
+          三篇。发现术语读错，展开「核对读音」，选「读错」，填入新读法试听对比。
+        </li>
+        <li>
+          <b>保存声音</b
+          >　按清单完成听审后保存正式版。想继续微调，可以创建新版本，原版会保留。
+        </li>
+      </ol>
+      <h3>怎样用自己的文稿？</h3>
+      <p>
+        第一篇新稿生成后，到「我的声音」点「读新文稿」，粘贴你的内容。试读不会替换三篇听审稿。
+      </p>
+      <h3>声音像真人，但节奏有点慢？</h3>
+      <p>
+        展开录音下的「调节节奏与空间感」，先只选「收紧长停顿」。想听听在小房间里说话的感觉，再试「轻微空间感」。和上方录音对比，满意后点「下载调整版
+        WAV」。调整只对这条副本生效，样音和后续新稿保持原样。
+      </p>
+      <h3>怎样让语气更合适？</h3>
+      <p>
+        语速太快，可以在描述里加上「讲完一个步骤，停一下再继续」。太像播音，可以试试「像坐在同事旁边，一起弄懂这个问题」。一次只改一处，方便听出区别。
+      </p>
+    </form>
+  </dialog>
+  <dialog id="readScript" aria-labelledby="readerName">
+    <form method="dialog">
+      <h2 id="readerName"></h2>
+      <label for="scriptInput"
+        >粘贴一段与样音不同的新文稿。建议先用一小段听听语气。</label
+      >
+      <textarea
+        id="scriptInput"
+        rows="8"
+        autofocus
+        placeholder="在这里写下要讲的内容，可以分段。"
+      ></textarea>
+      <small>这次试读会单独保存。使用正式版时会另建草稿，保留原版。</small>
+      <div class="buttons">
+        <button value="cancel">取消</button>
+        <button id="startReading" class="primary end" value="read" disabled>
+          开始试读
+        </button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="comparison" aria-labelledby="compareTitle">
+    <div class="row line">
+      <h2 id="compareTitle"></h2>
+      <form method="dialog"><button>关闭</button></form>
+    </div>
+    <p>选一版，再点下面的时间位置播放。切换版本会从选定的位置重听。</p>
+    <div id="takes" class="buttons" role="group" aria-label="选择版本"></div>
+    <div class="box">
+      <p id="takeNote"></p>
+      <div id="comparePlayer"></div>
+      <div
+        id="cues"
+        class="buttons"
+        role="group"
+        aria-label="开始试听的位置"
+      ></div>
+      <a id="saveTake">下载这一版 WAV</a>
+    </div>
+    <small>这里只用于试听和下载。不会改动草稿、样音或听审记录。</small>
+  </dialog>
   <main>
-    <nav></nav>
+    <nav aria-label="制作步骤"></nav>
+    <button hidden id="compare" aria-haspopup="dialog"></button>
     <div id="alert" role="alert"></div>
     <aside id="job" role="status"></aside>
     <article>正在打开本机声音库…</article>

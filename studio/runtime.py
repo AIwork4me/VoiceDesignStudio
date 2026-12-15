@@ -6,10 +6,100 @@ import os
 import platform
 import re
 import time
+from contextlib import contextmanager
+from importlib import import_module
 from importlib.metadata import version
+from importlib.util import find_spec
 from pathlib import Path
 
 QWEN_VERSION = "0.1.1"
+QTT_VERSION = "1.1.0"
+
+
+def acceleration_mode():
+    """Discover the optional runtime without importing torch into the web service."""
+    setting = os.getenv("VDS_QTT")
+    if setting is not None:
+        return setting
+    return "auto" if find_spec("qtt_runtime") is not None else "off"
+
+
+def _auto_backend(qtt, model, revision):
+    if revision and qtt.platform_info()["gfx"] == "gfx1152":
+        # Preserve the official dynamic talker for casting. The 860M F4 study
+        # found VoiceDesign divergences even after a successful frame check.
+        casting = model.model.tts_model_type == "voice_design"
+        for name, profile, entry in (
+            ("qtt_runtime.fused_860m", "860m-f4-v2", "backend"),
+            ("qtt_runtime.checked_860m", "860m-f4-v1", "backend"),
+            ("qtt_runtime.gfx1152", "860m-f2-v1", "predictor_backend"),
+        ):
+            if casting and entry != "predictor_backend":
+                continue
+            try:
+                module = import_module(name)
+            except ModuleNotFoundError as exc:
+                if exc.name != name:
+                    raise
+                continue
+            if getattr(module, "PROFILE", None) == profile:
+                return getattr(module, entry)(model, revision)
+        return qtt.graph_backend(model, backend="official")
+    return qtt.graph_backend(model, backend="auto")
+
+
+@contextmanager
+def selected_backend(model, revision=None, *, accelerate=True):
+    """Only the worker opts in. The pinned runtime owns platform admission."""
+    choice = acceleration_mode()
+    if choice == "off" or not accelerate:
+        yield None
+        return
+    if choice != "auto":
+        raise ValueError("VDS_QTT 只支持 auto 或 off")
+    try:
+        import qtt_runtime
+    except ImportError as exc:
+        raise RuntimeError("请检查 qtt_runtime 安装，或设置 VDS_QTT=off") from exc
+    if qtt_runtime.__version__ != QTT_VERSION:
+        raise RuntimeError("需要 qtt_runtime 1.1.0")
+    with _auto_backend(qtt_runtime, model, revision) as selection:
+        print("QTT", selection.backend, selection.reason, flush=True)
+        yield selection
+
+
+@contextmanager
+def capture_backend(selection, trace):
+    """Account for fallbacks per utterance, even when a graph is reused."""
+    if selection is None:
+        trace["qtt"] = dict(
+            selected="official", actual="official", replays=0, fallbacks=[]
+        )
+        yield
+        return
+    stats = selection.stats
+    before = len(stats.get("fallbacks", []))
+    replays = stats.get("replays", 0)
+    checks = stats.get("frame_checks", 0)
+    convs = stats.get("immediate_convs", 0)
+    yield
+    fallbacks = stats.get("fallbacks", [])[before:]
+    count = stats.get("replays", 0) - replays
+    trace["qtt"] = {
+        "version": QTT_VERSION,
+        "selected": selection.backend,
+        "actual": selection.backend if count and not fallbacks else "official",
+        "reason": selection.reason,
+        "platform": selection.info,
+        "fallbacks": fallbacks,
+        "replays": count,
+    }
+    if "profile" in stats:
+        trace["qtt"].update(
+            profile=stats["profile"], frame_checks=stats["frame_checks"] - checks
+        )
+    if "immediate_convs" in stats:
+        trace["qtt"]["immediate_convs"] = stats["immediate_convs"] - convs
 
 
 def check_version():
@@ -61,6 +151,12 @@ def gpu_model(revision, report, models):
     if not torch.version.hip or not torch.cuda.is_available():
         raise RuntimeError("ROCm unavailable, no CPU fallback")
     props = torch.cuda.get_device_properties(0)
+    # Match the tested B1 control for both sides of a local audition.
+    if platform.system() == "Windows" and props.gcnArchName.split(":")[0] == "gfx1152":
+        torch.backends.cuda.enable_flash_sdp(False)
+        torch.backends.cuda.enable_mem_efficient_sdp(False)
+        torch.backends.cuda.enable_cudnn_sdp(False)
+        torch.backends.cuda.enable_math_sdp(True)
     binary_rope = (
         platform.system() == "Windows"
         and props.gcnArchName.split(":")[0] == "gfx1151"

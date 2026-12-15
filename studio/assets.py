@@ -3,6 +3,7 @@
 import shutil
 import time
 
+from . import gallery
 from .domain import blank, check_params, reference
 from .engine import (
     IDS,
@@ -68,7 +69,7 @@ def snapshot(p, kind="identity"):
             save(
                 directory / "review.json",
                 {
-                    k: p[k]
+                    k: p.get(k)
                     for k in ("confirmed", "reviews", "history", "notes", "scores")
                 },
             )
@@ -192,14 +193,22 @@ def unpack(raw):
     desc = label(read("voice_description.txt"))
     transcript = label(read("ref_text.txt"))
     display = label(read("reference_display_text.txt"))
+    edited = ref.get("type") == "engineer-v1"
+    if edited:
+        require(gallery.matches(ref), "定版女工程师的样音或朗读文字已变化")
     require(
         cfg["models"] == IDS
         and cfg["revisions"] == REVS
         and ref["host"] == m["host"]
         and ref["host"]["revision"] == REVS["VoiceDesign"]
         and ref["host"]["model"] == IDS["VoiceDesign"]
-        and ref["trace"]["instruct_sha256"] == hash_text(desc)
-        and ref["trace"]["eos"] is True
+        and (
+            edited
+            or (
+                ref["trace"]["instruct_sha256"] == hash_text(desc)
+                and ref["trace"]["eos"] is True
+            )
+        )
         and ref["description"] == desc
         and ref["display_text"] == display
         and ref["sha256"] == m["reference_sha256"] == hashes["reference.wav"]
@@ -250,7 +259,10 @@ def unpack(raw):
         require(
             info["rate"] == 24000
             and ref["samples"] == info["samples"]
-            and ref["trace"]["generated_tokens"] * 1920 == info["samples"] + 1920,
+            and (
+                edited
+                or ref["trace"]["generated_tokens"] * 1920 == info["samples"] + 1920
+            ),
             "参考 WAV 与合成记录不符",
         )
         tmp.rename(path(id))
