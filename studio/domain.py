@@ -269,7 +269,7 @@ def clone_item(p, text):
     return spec(text, p["dictionary"]) | dict(
         params=defaults("Base")
         | dict(language=p["params"]["language"], non_streaming_mode=True),
-        seed=42,
+        seed=97 if pick(p).get("type") == "engineer-v1" else 42,
     )
 
 

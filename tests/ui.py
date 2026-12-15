@@ -238,6 +238,18 @@ def main():
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
         assert len(get()["lib"]) == 2 and not get()["job"]
+        page.click("#library")
+        expect(page.locator('audio[src="/engineer.wav"]')).to_have_js_property(
+            "duration", 14.48
+        )
+        click(page, "engineer")
+        expect(page.locator("#transcript")).to_have_value(get()["p"]["transcript"])
+        expect(page.locator("#confirm0")).not_to_be_checked()
+        page.fill("#firstScript", "这是一篇新的讲解。")
+        page.click("#library")
+        assert get()["p"]["tests"][0] == "这是一篇新的讲解。"
+        assert len(get()["lib"]) == 3 and not get()["job"]
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.close()
     with sync_playwright() as pw:
         browser = pw.chromium.launch()

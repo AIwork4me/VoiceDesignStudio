@@ -17,6 +17,7 @@ from copy import deepcopy
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
+from . import gallery
 from .assets import package, snapshot, unpack
 from .domain import (
     DEFAULT_VOICE,
@@ -237,6 +238,7 @@ def design(p, q):
     seeds = [(seed + i) % 2**32 for i in range(n)]
     if q["action"] == "repeat":
         r = pick(p, q["id"])
+        require(not gallery.matches(r), "这条样音已经剪辑，请直接使用定版录音")
         require(r["host"]["revision"] == REVS["VoiceDesign"], "模型版本已变化")
         seeds = [r["seed"]]
         s = {k: r[k] for k in s}
@@ -301,6 +303,8 @@ def action(q):
         require(type(q.get("enabled")) is bool, "请选择生成方式")
         state["accelerate"] = q["enabled"]
         return
+    if a == "engineer":
+        return put(gallery.draft())
     if a == "new":
         return put(blank())
     if a == "open":
@@ -435,6 +439,14 @@ def ui(name: str):
     return JSONResponse({}, 404)
 
 
+@app.get("/engineer.wav")
+def engineer_sample():
+    try:
+        return Response(gallery.sample(), media_type="audio/wav")
+    except (OSError, ValueError):
+        return JSONResponse({"error": "请恢复案例库中的定版样音"}, 409)
+
+
 @app.get("/audio/{id}")
 def audio(id: str, listen: bool = False):
     if not re.fullmatch("[a-f0-9]{24}", id):
@@ -491,7 +503,25 @@ def comparison():
             if not path(key).is_file() or not path(key, ".json").is_file():
                 return None
             takes.append(dict(id=key, name=label(t["name"]), note=label(t["note"])))
-        return dict(title=label(bundle["title"]), takes=takes)
+        result = dict(title=label(bundle["title"]), takes=takes)
+        cues = bundle.get("cues")
+        if (
+            isinstance(cues, list)
+            and 1 <= len(cues) <= 8
+            and all(
+                isinstance(cue, list)
+                and len(cue) == 2
+                and type(cue[0]) in (int, float)
+                and 0 <= cue[0] < 86400
+                and isinstance(cue[1], str)
+                and cue[1].strip()
+                for cue in cues
+            )
+            and cues[0][0] == 0
+            and all(a[0] < b[0] for a, b in zip(cues, cues[1:]))
+        ):
+            result["cues"] = cues
+        return result
     except (KeyError, TypeError, OSError, ValueError):
         # A partial or invalid optional set must not prevent opening a draft.
         return None
@@ -534,6 +564,7 @@ def view():
         return deepcopy(
             dict(
                 application="VoiceDesignStudio",
+                engineer=gallery.NAME if gallery.FILE.is_file() else None,
                 comparison=comparison(),
                 acceleration=acceleration_enabled()
                 if acceleration_mode() == "auto"

@@ -429,7 +429,9 @@ function cast() {
         ${detail(
           "写听感 / 再生成",
           field("note" + i, "听感备注", p.feedback[r.id]) +
-            btn("repeat", "按相同设置再生成一条", "link", r.id) +
+            (r.type === "engineer-v1"
+              ? "<small>这是剪辑定版。直接用作样音即可保留原来的开场。</small>"
+              : btn("repeat", "按相同设置再生成一条", "link", r.id)) +
             detail("技术详情", pre(r)),
         )}</div></section>`;
       })
@@ -531,6 +533,9 @@ document.addEventListener("input", (e) => {
   )
     edit({ [k]: el.value });
   if (k === "description" || k === "text") checkSetup();
+  if (k === "firstScript") {
+    edit({ tests: [el.value, ...p.tests.slice(1)] });
+  }
   if (k === "transcript") {
     $$("#confirm0,#confirm1,#confirm2").forEach((x) => (x.checked = false));
     const b = $("[data-action=resume]");
@@ -691,7 +696,7 @@ document.addEventListener("click", async (e) => {
     if (p.step >= 3 || library) q = await extraAction(q, v);
     if (!q) return;
     await post(q);
-    if (["new", "open", "duplicate"].includes(a)) {
+    if (["new", "open", "duplicate", "engineer"].includes(a)) {
       tab = 0;
       raw = false;
       choice = null;
@@ -707,14 +712,20 @@ document.addEventListener("click", async (e) => {
 });
 
 function fix() {
+  const fixed = p.candidates.find((r) => r.id === p.selected)?.type === "engineer-v1";
   return (
     prepare("Base") +
-    "<b>所选样音 · 原始录音</b>" +
+    (fixed ? "<b>定版样音 · 像同事聊天</b>" : "<b>所选样音 · 原始录音</b>") +
     audio(p.selected) +
     field("name", "声音名称", p.name) +
     '<label for="transcript">样音文字 · 只修改与录音不一致的地方</label>' +
     area("transcript", p.transcript, 4) +
     "<small>英文术语可能按读音写出。确认下方三项后，将自动试读第一篇新稿。</small>" +
+    (fixed && !p.identity
+      ? '<label for="firstScript">第一篇新稿 · 可换成自己的文稿</label>' +
+        area("firstScript", p.tests[0], 4) +
+        "<small>只填开场以后的内容。定版开场可直接用于成片，无需重读。</small>"
+      : "") +
     [
       "我喜欢这个声音",
       "样音清晰、完整，没有明显发音问题",
@@ -903,6 +914,13 @@ function voices() {
     '<div class="buttons">' +
     btn("file", "导入声音包", "", "identity") +
     '<input id="search" type="search" aria-label="搜索名称" placeholder="搜索名称"></div>' +
+    (data.engineer
+      ? '<section class="box library"><strong>' + esc(data.engineer) +
+        '</strong>　定版样音 · 14.48 秒<small>放轻“你有没有”，稍微展开“想过”。用原声接着讲，不用重新选角。</small>' +
+        '<audio controls preload="metadata" src="/engineer.wav" aria-label="女工程师定版样音"></audio>' +
+        '<div class="buttons">' + btn("engineer", "用这条样音新建试读", "primary") +
+        '<a href="/engineer.wav" download="opening-conversation.wav">下载开场 WAV</a></div></section>'
+      : "") +
     readings() +
     data.lib
       .slice()
@@ -1136,7 +1154,7 @@ function compareTakes() {
       return button;
     }),
   );
-  const cues = [
+  const cues = group.cues || [
     [0, "从头听"],
     [3, "听衔接 · 0:03"],
     [10, "听后半段 · 0:10"],

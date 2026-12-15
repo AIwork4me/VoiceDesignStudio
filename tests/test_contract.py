@@ -276,6 +276,29 @@ class LocalServiceTests(unittest.TestCase):
             self.assertEqual(get()["p"]["description"], "原稿")
             self.assertEqual(get()["p"]["name"], "原声")
 
+    def test_engineer_is_a_fresh_unreviewed_copy(self):
+        from studio import gallery
+
+        with tempfile.TemporaryDirectory() as folder, server(folder):
+            old = get()["p"]
+            with urllib.request.urlopen(url + "/engineer.wav") as res:
+                self.assertEqual(res.read(), gallery.sample())
+            self.post(dict(action="engineer"))
+            current = get()["p"]
+            self.assertNotEqual(current["id"], old["id"])
+            self.assertEqual(current["step"], 3)
+            self.assertEqual(current["transcript"], gallery.TRANSCRIPT)
+            self.assertFalse(current.get("confirmed") or current.get("identity"))
+            self.assertTrue(gallery.matches(current["candidates"][0]))
+            self.assertFalse(get()["job"])
+            self.post(dict(action="approve", confirm=True), 400)
+            self.post(dict(action="repeat", id=current["selected"]), 400)
+            self.post(dict(action="open", id=old["id"]))
+            self.assertEqual(get()["p"], old)
+            self.post(dict(action="engineer"))
+            self.assertNotEqual(get()["p"]["selected"], current["selected"])
+            self.assertFalse(get()["ready"])
+
     def test_acceleration_switch_preserves_draft_and_respects_host_opt_in(self):
         with tempfile.TemporaryDirectory() as folder:
             with server(folder, VDS_QTT="auto"):
