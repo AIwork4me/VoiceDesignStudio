@@ -479,6 +479,24 @@ def listening_copy(
     return Response(content=content, media_type="audio/wav")
 
 
+def comparison():
+    """Optional, read-only audition set. Keep edits out of the model references."""
+    try:
+        bundle = load(ROOT / "comparison.json")
+        if not bundle or not 2 <= len(bundle["takes"]) <= 6:
+            return None
+        takes = []
+        for t in bundle["takes"]:
+            key = t["id"]
+            if not path(key).is_file() or not path(key, ".json").is_file():
+                return None
+            takes.append(dict(id=key, name=label(t["name"]), note=label(t["note"])))
+        return dict(title=label(bundle["title"]), takes=takes)
+    except (KeyError, TypeError, OSError, ValueError):
+        # A partial or invalid optional set must not prevent opening a draft.
+        return None
+
+
 @app.get("/state")
 def view():
     with LOCK:
@@ -516,6 +534,7 @@ def view():
         return deepcopy(
             dict(
                 application="VoiceDesignStudio",
+                comparison=comparison(),
                 acceleration=acceleration_enabled()
                 if acceleration_mode() == "auto"
                 else None,

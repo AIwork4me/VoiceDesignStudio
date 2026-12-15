@@ -469,6 +469,9 @@ function render() {
     .join("");
   $("#library").disabled = $("#newVoice").disabled = busy;
   $("#library").textContent = library ? "返回制作" : "我的声音";
+  $("#compare").hidden = !data.comparison;
+  if (data.comparison)
+    $("#compare").textContent = "对比试听 · " + data.comparison.title + "  →";
   $("nav").hidden = library;
   showInference();
   showJob();
@@ -1094,4 +1097,88 @@ async function extraAction(q, v) {
   }
   return q;
 }
-refresh().catch(error);
+function compareTakes() {
+  const group = data.comparison,
+    dialog = $("#comparison");
+  if (!group || dialog.open) return;
+  $$("audio").forEach((x) => x.pause());
+  $("#compareTitle").textContent = group.title;
+  const player = document.createElement("audio");
+  player.controls = true;
+  player.preload = "metadata";
+  player.setAttribute("aria-label", "版本对比");
+  $("#comparePlayer").replaceChildren(player);
+  let offset = 0;
+  function highlight(selector, selected) {
+    $$(selector + " button").forEach((button, i) => {
+      button.setAttribute("aria-pressed", i === selected);
+      button.classList.toggle("on", i === selected);
+    });
+  }
+  function playFromCue() {
+    player.currentTime = offset;
+    player.play().catch(() => {});
+  }
+  function choose(index, play) {
+    const take = group.takes[index];
+    highlight("#takes", index);
+    $("#takeNote").textContent = take.note;
+    player.src = "/audio/" + take.id;
+    $("#saveTake").href = player.src;
+    $("#saveTake").download = take.name + ".wav";
+    if (play) playFromCue();
+  }
+  $("#takes").replaceChildren(
+    ...group.takes.map((take, i) => {
+      const button = document.createElement("button");
+      button.textContent = take.name;
+      button.onclick = () => choose(i, true);
+      return button;
+    }),
+  );
+  const cues = [
+    [0, "从头听"],
+    [3, "听衔接 · 0:03"],
+    [10, "听后半段 · 0:10"],
+  ];
+  $("#cues").replaceChildren(
+    ...cues.map(([start, label], i) => {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.onclick = () => {
+        offset = start;
+        highlight("#cues", i);
+        playFromCue();
+      };
+      return button;
+    }),
+  );
+  player.onloadedmetadata = () => {
+    $$("#cues button").forEach(
+      (button, i) => (button.disabled = cues[i][0] >= player.duration),
+    );
+    if (offset >= player.duration) {
+      offset = 0;
+      highlight("#cues", 0);
+      player.currentTime = 0;
+    }
+  };
+  player.onerror = () =>
+    ($("#takeNote").textContent = "这条录音暂时无法播放，请检查本机录音文件。");
+  dialog.onclose = () => {
+    player.pause();
+    player.remove();
+  };
+  highlight("#cues", 0);
+  choose(0, false);
+  dialog.showModal();
+}
+$("#compare").onclick = compareTakes;
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#compare") compareTakes();
+});
+refresh()
+  .then(() => {
+    if (location.hash === "#compare") compareTakes();
+  })
+  .catch(error);

@@ -48,10 +48,43 @@ def check_readings(browser, errors):
         (root / "workspace.json").write_text(
             json.dumps(dict(active=item["id"], voices={item["id"]: item}, job={}))
         )
+        takes = []
+        for index, name in enumerate(["编辑版", "原音"]):
+            key = f"{index + 10:024x}"
+            audio = root / "media" / (key + ".wav")
+            with wave.open(str(audio), "wb") as wav:
+                wav.setparams((1, 2, 24000, 0, "NONE", ""))
+                wav.writeframes(bytes(24000 * 2 * 14))
+            audio.with_suffix(".json").write_text(json.dumps({"sha256": sha(audio)}))
+            takes.append(dict(id=key, name=name, note=name + "试听"))
+        manifest = root / "comparison.json"
+        manifest.write_text(json.dumps(dict(title="对比", takes=takes)))
         with server(root, VDS_QTT="off"):
             page = browser.new_page(viewport={"width": 390, "height": 844})
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(url)
+            page.goto(url + "#compare")
+            expect(page.locator("#comparison")).to_be_visible()
+            player = page.locator("#comparePlayer audio")
+            assert player.evaluate("a=>a.paused")
+            page.get_by_role("button", name="听后半段 · 0:10").click()
+            expect(player).to_have_js_property("paused", False)
+            assert player.evaluate("a=>a.currentTime >= 10")
+            page.locator("#takes button").last.click()
+            expect(page.locator("#takeNote")).to_have_text("原音试听")
+            expect(player).to_have_js_property("duration", 14)
+            expect(player).to_have_js_property("paused", False)
+            assert player.evaluate("a=>a.currentTime >= 10")
+            expect(page.locator("#saveTake")).to_have_attribute(
+                "href", url + "/audio/" + takes[1]["id"]
+            )
+            assert page.evaluate(
+                "document.documentElement.scrollWidth<=window.innerWidth"
+            )
+            page.keyboard.press("Escape")
+            expect(player).to_have_count(0)
+            assert item == get()["p"]
+            manifest.write_text("broken")
+            assert get()["comparison"] is None and get()["p"] == item
             expect(page.locator("#inference")).to_be_hidden()
             expect(page.locator(".card")).to_contain_text("已加速")
             # The light browser environment has no audio stack. Substitute

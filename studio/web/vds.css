@@ -72,6 +72,29 @@ dialog h3 {
   font-size: 16px;
   margin-bottom: 4px;
 }
+#compare {
+  display: block;
+  width: 100%;
+  margin: 0 0 16px;
+  background: #e3f2ec;
+  color: #145648;
+}
+#comparison .buttons {
+  gap: 8px;
+}
+#comparison button {
+  padding: 7px 11px;
+  font-size: 14px;
+}
+#comparison .box {
+  background: #f5faf8;
+}
+#takeNote {
+  min-height: 3.2em;
+}
+#saveTake {
+  font-size: 14px;
+}
 ol {
   padding-left: 1.5rem;
 }
