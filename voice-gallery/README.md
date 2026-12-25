@@ -7,6 +7,7 @@
 | GPU 技术短视频 | 女工程师，轻声提问，像同事在身边讲解 | [像同事聊天](engineer-conversation/) | [试听固定样音 · 14.48 秒](engineer-conversation/sample.wav) |
 | 一分半技术讲解 · 推荐 | 同一位女工程师，按场景、原理、转折分三段 | [三段原稿与一致性对照](engineer-90s/) | [试听成片 · 89.86 秒](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/engineer-90s/sample.mp3) |
 | 天文馆亲子导览 | 温暖的普通话女声，中低音，语速舒缓 | [八分钟前的阳光](planetarium-guide/) | [试听合成样音 · 12.72 秒](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/planetarium-guide/sample.mp3) |
+| 本地 AI / 技术讲解短视频 | **男攻城狮 · 优先用**，已听审的中文科技讲解角色；不是作者真人 | [男攻城狮 · 本机首选](male-engineers/) | [试听固定样音 · 6.24 秒](male-engineers/sample.wav) |
 
 ## 提交一份案例
 
