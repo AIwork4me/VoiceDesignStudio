@@ -340,7 +340,8 @@ class Engine:
         qtt = self.trace["qtt"]
         if qtt.get("profile") == "860m-f4-v2" and qtt["actual"] == "full_graph":
             # The 12 Hz decoder sees the reference before it is trimmed.
-            prefix = len(self.prompt[0].ref_code) if self.prompt else 0
+            code = self.prompt[0].ref_code if self.prompt else None
+            prefix = len(code) if code is not None else 0
             qtt["decoder_frames"] = prefix + self.trace["generated_tokens"] - 1
             qtt["target_convs"] = 8 * ((qtt["decoder_frames"] + 299) // 300)
         self.model.check_device()

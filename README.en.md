@@ -15,6 +15,8 @@
 
 Play the MP3s without installing anything. Use the 24 kHz mono WAVs for production and cloning.
 
+**A consistent male voice across episodes**　The [three-episode case study](voice-gallery/male-engineers/series/) covers fixed reference audio, paragraph edits and comparisons with EP02. All three tracks ran exactly 90 seconds at the original speed and the listener was satisfied with each voice performance. The [production guide](voice-gallery/male-engineers/series/RUN.md) is in Chinese and requires a local recording you have permission to use.
+
 ## Choose a starting point
 
 | Goal | Chinese UI path | Model |
