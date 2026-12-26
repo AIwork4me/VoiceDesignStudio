@@ -25,6 +25,35 @@ class NarratorTests(unittest.TestCase):
         self.settings = series.profile(self.ref, "参考", "icl", 42)
         series.lock(self.root / "profile.json", self.settings)
 
+    def test_published_series_recipe(self):
+        """Check the production settings and timing without using private audio."""
+        case = (
+            Path(__file__).resolve().parents[1] / "voice-gallery/male-engineers/series"
+        )
+        record = load(case / "measurements.json")
+        config = record["configuration"]
+        for key in ("model", "revision", "seed"):
+            self.assertEqual(self.settings[key], config[key])
+        self.assertEqual(self.settings["mode"], config["mode"].lower())
+        self.assertEqual(self.settings["params"], config["parameters"])
+        review = record["listening_review"]
+        expected = {item["episode"] for item in record["episodes"]}
+        self.assertEqual(set(review["video_48k_sha256"]), expected)
+        self.assertIn(review["comparison_episode"], expected)
+        for item in record["episodes"]:
+            with self.subTest(episode=item["episode"]):
+                lines = series.script(case / (item["episode"] + ".txt"))
+                parts = item["parts"]
+                self.assertEqual(
+                    [len(series_qa.normalize_text(line)) for line in lines],
+                    [p["chars"] for p in parts],
+                )
+                self.assertEqual(item["seconds"] * RATE, series_mix.TARGET)
+                frames = round(sum(p["end_s"] - p["start_s"] for p in parts) * RATE)
+                self.assertAlmostEqual(
+                    series_mix.timing(frames, len(parts)), 1, places=5
+                )
+
     def test_mode_and_series_lock(self):
         for transcript, mode in [("", "icl"), ("参考", "x"), ("参考", "other")]:
             with self.assertRaises(ValueError):

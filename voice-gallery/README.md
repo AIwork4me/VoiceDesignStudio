@@ -1,6 +1,6 @@
 # 声音案例库 · Voice Gallery
 
-你想让谁来讲这段话，又希望听众听完有什么感受？每个文件夹是一份声音设计，打开即可看场景、复制描述、试听样音。
+你想让谁来讲这段话，又希望听众听完有什么感受？下表列出声音设计、可公开试听的样音和需要自备录音的制作方法。
 
 | 应用场景 | 适合声音 | 描述 | Sample audio |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@
 | 一分半技术讲解 · 推荐 | 同一位女工程师，按场景、原理、转折分三段 | [三段原稿与一致性对照](engineer-90s/) | [试听成片 · 89.86 秒](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/engineer-90s/sample.mp3) |
 | 天文馆亲子导览 | 温暖的普通话女声，中低音，语速舒缓 | [八分钟前的阳光](planetarium-guide/) | [试听合成样音 · 12.72 秒](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/planetarium-guide/sample.mp3) |
 | 本地 AI / 技术讲解短视频 | **男攻城狮 · 优先用**，已听审的中文科技讲解角色；不是作者真人 | [男攻城狮 · 本机首选](male-engineers/) | [试听固定样音 · 6.24 秒](male-engineers/sample.wav) |
+| 连续制作 90 秒技术课 | 老石谈芯的声音 · EP01–03 已听审 | [配音方法与跨集比较](male-engineers/series/) | [自备授权录音制作下一集](male-engineers/series/RUN.md) |
 
 ## 提交一份案例
 

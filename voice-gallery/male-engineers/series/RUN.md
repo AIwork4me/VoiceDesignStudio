@@ -50,7 +50,7 @@ $txt = "$dir\anchor.txt"
 一行一个完整段落，每行最多 165 个字符。UTF-8 原稿直接进入模型。先看 `probe.txt` 中的两条试稿。需要比较仅声纹时，换另一个工作目录，加 `--mode x` 并省略 `--transcript`。每组先对短稿测听，不要直接更改已有声线。下面用 ICL 一次生成三集。
 
 ```powershell
-& $py -m studio.series --work $work --ref $ref --transcript $txt "$case/ep01.txt" "$case/ep02.txt" "$case/ep03.txt"
+& $py -m studio.series --work $work --ref $ref --transcript $txt --mode icl --seed 42 "$case/ep01.txt" "$case/ep02.txt" "$case/ep03.txt"
 if ($LASTEXITCODE) { throw '生成中断，请读上方错误信息。' }
 $plans = @(Get-ChildItem "$work\plans\ep*.json" | Sort-Object Name | ForEach-Object FullName)
 & $py -m studio.series_mix --work $work --out $mix --uvr $uvr @plans
@@ -65,15 +65,43 @@ $episodes = @(Get-ChildItem $mix -Directory | Sort-Object Name | ForEach-Object 
 
 ## 下一集
 
-以下本机配置只需建立一次。指定一集已听过的成品作比较基准。录音和转写始终取自已锁定的参考。不要把 `local.json`、私有输入或工作目录提交到 Git。
+**已有同一系列的配置，直接跳到[每集运行](#每集运行)。** 第一次先完成上面的环境、参考与三集验证，再用当前 PowerShell 会话里的路径保存一次配置。以下路径全部为本机绝对路径。不要把 `local.json`、私有输入或工作目录提交到 Git。
 
 ```powershell
 @{
   work=$work; ref=$ref; transcript=$txt; holdout=$hold; uvr=$uvr; cam=$cam
   asr="$asr\model.int8.onnx"; tokens="$asr\tokens.txt"
 } | ConvertTo-Json | Set-Content -Encoding utf8 "$dir\local.json"
-& $py -m studio.series_next --config "$dir\local.json" --baseline $episodes[1] --out "$dir\next" "$dir\ep04.txt"
 ```
+
+### 每集运行
+
+1. 把新稿保存为 `ep04.txt`，UTF-8 编码，一行一个完整段落。先按[第一集](ep01.txt)的篇幅写 7 段，每行含标点最多 165 字符。下次改用 `ep05.txt`，依次类推。
+2. 在仓库根目录打开 PowerShell，按本机情况更改下面的路径。选择已听审的 EP02 文件夹作对照。它必须有原始目录名、两份 WAV 和 `mix.json`，工作目录里需保留对应的 `plans`、`cache` 与 `media`。如有多版 EP02，请直接将 `$baseline` 指向选定目录的绝对路径。
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+$dir = 'D:\voice-study'
+$env:VDS_MODELS = 'D:\studio-models'
+$env:VDS_QTT = 'auto'
+$env:PYTHONUTF8 = '1'
+$env:PYTHONPATH = "$dir\analysis"
+$ep02 = @(Get-ChildItem -LiteralPath "$dir\mix" -Directory -Filter 'ep02-*')
+if ($ep02.Count -ne 1) { throw '请手动指定一份已听审的 EP02 目录。' }
+$baseline = $ep02[0].FullName
+& $py -m studio.series_next --config "$dir\local.json" --baseline $baseline --out "$dir\next" "$dir\ep04.txt"
+if ($LASTEXITCODE) { throw '请根据提示复核配置、稿件或输出目录。' }
+```
+
+找到 `next/ep04-*/video-48k.wav` 和旁边的 `next/ep04-*.review.json`。同稿已有报告时，更换 `--out`，原件可保留。若新稿和 EP02 共用整段文字，独立比较会被拒绝。先去掉共用片头再比，或省略 `--baseline` 只做单集检查。
+
+### 听完再交付
+
+- 看新集的 `tempo`，前三集均为 `1.0`。希望保持原速时，七段修剪后合计短于 86.08 秒可增加完整算例，长于 88.36 秒可删掉重复解释。改完重跑，未改段落自动复用。
+- 先听 EP02 和新集各自的开头、中段和结尾，再按 `flags`、`scores.weakest_start_s` 和 `parts` 里的回读差异定位数字、单位、句尾和接缝。最后完整听一遍，确认音色、语气和内容。`cross` 里的 `all_pairs.mean` 可与[本次三组结果](README.md#跨集比较)对照。
+- 自动报告保留 `PENDING_HUMAN`。听审后另存集号、日期、结论以及 `Get-FileHash -Algorithm SHA256` 得到的 `video-48k.wav` 校验值。需要核对本次三集时，用[听审记录](measurements.json)里的 `listening_review.video_48k_sha256`。自备录音产生的文件会有自己的校验值。
+
+### 复现实验
 
 如需比较两次生成是否逐样本相同，请在另一个空工作目录重跑同一试稿，核对每个回执 `trace.pcm_f32_sha256`。完全命中缓存只能证明原音被复用。若要比较不同说话方案，用同一 `Meter` 对原音和留出句的 `embed` 向量做点积，两个向量已归一化。计分实现见 [series_qa.py](../../../studio/series_qa.py)。
 
@@ -81,6 +109,7 @@ $episodes = @(Get-ChildItem $mix -Directory | Sort-Object Name | ForEach-Object 
 
 ## 验证范围
 
-- 三篇原创讲稿均在本机运行过，21 个分段全部正常结束。重新启动后，两个独立试读段各做了两次无缓存复测。整集复用缓存测试中，第二集再次导出的 48 kHz 文件与原交付文件逐字节相同。
-- 用工作室正式音频环境运行 `python -m unittest discover -s tests -t . -v`，45 项中通过 41 项，含新增的 9 项。另 4 项依赖完整向导录音，旧测试目录停在候选阶段，不能用于这些检查。工作室浏览器测试、Ruff 代码检查与格式检查通过。
+- 三篇原创讲稿均在本机运行过，21 个分段全部正常结束。重新启动后，两个独立试读段各做了两次无缓存复测。整集复用缓存测试中，EP02、EP03 再次导出的 48 kHz 文件分别与原交付文件逐字节相同。用 `studio.series_next` 以 EP02 为基准重做 EP03 检查，81 对窗口均值仍为 0.8441。
+- 用工作室正式音频环境运行 `python -m unittest discover -s tests -t . -v`，46 项中通过 42 项，含系列流程的 10 项。另 4 项依赖完整向导录音，旧测试目录停在候选阶段，不能用于这些检查。工作室浏览器测试、Ruff 代码检查与格式检查通过。
+- 仅核对代码与这次的模型版本、采样参数、分段字数和时间分配是否一致，可运行 `python -m unittest tests.test_series.NarratorTests.test_published_series_recipe`。此项使用公开记录，无需 GPU 或录音。
 - 测试范围限于本次设备、模型和稿件。未做第三方盲听、跨设备复现、长系列或另一场录音的独立验证。

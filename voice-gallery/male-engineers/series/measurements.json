@@ -1,5 +1,16 @@
 {
-  "status": "PENDING_HUMAN",
+  "status": "VOICE_ACCEPTED",
+  "listening_review": {
+    "date": "2026-12-26",
+    "scope": "使用者试听后对 EP01、EP02、EP03 三集的声音均满意。仅对应以下 48 kHz 剪辑版，后续成品逐集听审。",
+    "automatic_report_status": "PENDING_HUMAN",
+    "comparison_episode": "ep02",
+    "video_48k_sha256": {
+      "ep01": "357e82578dc114a24cca9588e8b8fd5dfb65bc8239b294ed568c01b02587935a",
+      "ep02": "cab1858a464de5984c77b68ec49b14ab67814188c84d25ed98047abac39c4d3c",
+      "ep03": "49a6ee56ea3e27113384e1102c53fe9ce16763c6ff1b7b2f45ebb7e37db04f5b"
+    }
+  },
   "cam": "e6af4d4c444f3dab01d991bb9b7d5af98eb979e329f6c8880a19d5553561ed25",
   "asr": "f36a0433bcf096bd6d6f11b80a3ac8bed110bdca632fe0d731df8d1a84475945",
   "tokens": "59aba8873a2ed1e122c25fee421e25f283b63290efbde85c1f01a853d83cb6e6",
