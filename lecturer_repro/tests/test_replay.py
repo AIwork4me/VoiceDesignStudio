@@ -11,6 +11,7 @@ class ReplayContractTests(unittest.TestCase):
     def test_published_reference_and_frozen_sample(self):
         data = replay.load_contract()
         self.assertEqual(data["reference_seconds"], 3.02)
+        self.assertEqual(len(data["model_files"]), 11)
         self.assertEqual(data["sample_audio"]["seconds"], 48.16)
         self.assertEqual(
             data["reference_sha256"],

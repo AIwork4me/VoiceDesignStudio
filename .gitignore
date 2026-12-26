@@ -22,6 +22,7 @@ cache/
 !/voice-gallery/*/sample.mp3
 !/voice-gallery/engineer-90s/continuous.mp3
 !/voice-gallery/*/sample.wav
+!/voice-gallery/lecturer-male-engineers/paired-reference/source_3s.wav
 /voice-gallery/_template/*.mp3
 /voice-gallery/_template/*.wav
 *.safetensors
