@@ -1,0 +1,1024 @@
+{
+  "status": "PENDING_HUMAN",
+  "cam": "e6af4d4c444f3dab01d991bb9b7d5af98eb979e329f6c8880a19d5553561ed25",
+  "asr": "f36a0433bcf096bd6d6f11b80a3ac8bed110bdca632fe0d731df8d1a84475945",
+  "tokens": "59aba8873a2ed1e122c25fee421e25f283b63290efbde85c1f01a853d83cb6e6",
+  "real_pair": 0.7845,
+  "episodes": [
+    {
+      "episode": "ep01",
+      "seconds": 90.0,
+      "tempo": 1.0,
+      "integrated_lufs": -19.3,
+      "true_peak_dbtp": -1.3,
+      "video_lufs": -19.4,
+      "video_dbtp": -1.3,
+      "chars": 537,
+      "edits": 4,
+      "cer": 0.00745,
+      "scores": {
+        "reference": {
+          "mean": 0.6895,
+          "min": 0.6013,
+          "max": 0.7685,
+          "sd": 0.0537
+        },
+        "holdout": {
+          "mean": 0.5944,
+          "min": 0.524,
+          "max": 0.6535,
+          "sd": 0.0397
+        },
+        "adjacent": {
+          "mean": 0.8809,
+          "min": 0.8108,
+          "max": 0.9122,
+          "sd": 0.0319
+        },
+        "first_last": 0.7897,
+        "weakest_start_s": 30,
+        "all_windows_min": 0.524,
+        "lufs": {
+          "mean": -19.4333,
+          "min": -20.7,
+          "max": -18.4,
+          "sd": 0.7303
+        },
+        "f0_hz": {
+          "mean": 118.1667,
+          "min": 97.6,
+          "max": 135.1,
+          "sd": 11.3294
+        }
+      },
+      "windows": [
+        {
+          "start_s": 0,
+          "reference": 0.6536,
+          "holdout": 0.5724,
+          "lufs": -18.4,
+          "f0_hz": 135.1
+        },
+        {
+          "start_s": 5,
+          "reference": 0.6314,
+          "holdout": 0.6174
+        },
+        {
+          "start_s": 10,
+          "reference": 0.7204,
+          "holdout": 0.6535,
+          "lufs": -19.2,
+          "f0_hz": 129.1
+        },
+        {
+          "start_s": 15,
+          "reference": 0.717,
+          "holdout": 0.6364
+        },
+        {
+          "start_s": 20,
+          "reference": 0.6974,
+          "holdout": 0.5999,
+          "lufs": -19.0,
+          "f0_hz": 119.4
+        },
+        {
+          "start_s": 25,
+          "reference": 0.6547,
+          "holdout": 0.5679
+        },
+        {
+          "start_s": 30,
+          "reference": 0.6064,
+          "holdout": 0.524,
+          "lufs": -20.7,
+          "f0_hz": 97.6
+        },
+        {
+          "start_s": 35,
+          "reference": 0.6739,
+          "holdout": 0.5499
+        },
+        {
+          "start_s": 40,
+          "reference": 0.7134,
+          "holdout": 0.5939,
+          "lufs": -18.8,
+          "f0_hz": 122.1
+        },
+        {
+          "start_s": 45,
+          "reference": 0.6721,
+          "holdout": 0.5535
+        },
+        {
+          "start_s": 50,
+          "reference": 0.7247,
+          "holdout": 0.5998,
+          "lufs": -19.3,
+          "f0_hz": 125.8
+        },
+        {
+          "start_s": 55,
+          "reference": 0.7999,
+          "holdout": 0.6677
+        },
+        {
+          "start_s": 60,
+          "reference": 0.7685,
+          "holdout": 0.6466,
+          "lufs": -20.5,
+          "f0_hz": 108.6
+        },
+        {
+          "start_s": 65,
+          "reference": 0.674,
+          "holdout": 0.5755
+        },
+        {
+          "start_s": 70,
+          "reference": 0.7198,
+          "holdout": 0.6115,
+          "lufs": -19.1,
+          "f0_hz": 120.1
+        },
+        {
+          "start_s": 75,
+          "reference": 0.6599,
+          "holdout": 0.5876
+        },
+        {
+          "start_s": 80,
+          "reference": 0.6013,
+          "holdout": 0.548,
+          "lufs": -19.9,
+          "f0_hz": 105.7
+        }
+      ],
+      "parts": [
+        {
+          "start_s": 0.06,
+          "end_s": 12.99,
+          "chars_per_s": 6.5,
+          "edits": 0,
+          "chars": 84,
+          "differences": [],
+          "reference": 0.6569,
+          "holdout": 0.597,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 12.96,
+          "generation_s": 28.05
+        },
+        {
+          "start_s": 13.548,
+          "end_s": 26.748,
+          "chars_per_s": 6.21,
+          "edits": 0,
+          "chars": 82,
+          "differences": [],
+          "reference": 0.7184,
+          "holdout": 0.6382,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 13.2,
+          "generation_s": 23.86
+        },
+        {
+          "start_s": 27.307,
+          "end_s": 39.227,
+          "chars_per_s": 6.38,
+          "edits": 1,
+          "chars": 76,
+          "differences": [
+            [
+              "它",
+              "他"
+            ]
+          ],
+          "reference": 0.6449,
+          "holdout": 0.5629,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 11.92,
+          "generation_s": 22.59
+        },
+        {
+          "start_s": 39.785,
+          "end_s": 53.385,
+          "chars_per_s": 6.25,
+          "edits": 0,
+          "chars": 85,
+          "differences": [],
+          "reference": 0.7024,
+          "holdout": 0.5759,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 13.6,
+          "generation_s": 27.85
+        },
+        {
+          "start_s": 53.943,
+          "end_s": 61.533,
+          "chars_per_s": 5.93,
+          "edits": 0,
+          "chars": 45,
+          "differences": [],
+          "reference": 0.7644,
+          "holdout": 0.6336,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 7.6,
+          "generation_s": 77.19
+        },
+        {
+          "start_s": 62.092,
+          "end_s": 74.172,
+          "chars_per_s": 6.29,
+          "edits": 3,
+          "chars": 76,
+          "differences": [
+            [
+              "显",
+              "险"
+            ],
+            [
+              "得",
+              "的"
+            ],
+            [
+              "得",
+              "的"
+            ]
+          ],
+          "reference": 0.7238,
+          "holdout": 0.6125,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 12.08,
+          "generation_s": 26.25
+        },
+        {
+          "start_s": 74.83,
+          "end_s": 89.84,
+          "chars_per_s": 5.93,
+          "edits": 0,
+          "chars": 89,
+          "differences": [],
+          "reference": 0.6529,
+          "holdout": 0.5815,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 15.12,
+          "generation_s": 25.72
+        }
+      ],
+      "flags": [
+        "ASR 3",
+        "ASR 6"
+      ],
+      "raw_total_s": 86.48,
+      "generation_total_s": 231.51,
+      "pcm_f32_sha256": "bbc3bc73f4efd8bc43ea173e5a932faee3f60d360d1d215fd0ab787c9432f094",
+      "trimmed_total_s": 86.33,
+      "raw_pcm": [
+        "14aaca78240c551ece38528ef8e450cf9617da562e2a03095e2c6e89764a000e",
+        "b4c46838f53f377defc0450ddcab0ac6ed989d085811839a46a3397f1313ad9d",
+        "252b18be3357e5e324b90fbc2ef62945e8c91224a2e603f5299f52881e94404f",
+        "e210d933e48db91ec73dda2dac5cbfd8f024528d3b64949e9ce7d59c14fe42de",
+        "f661d5233f84fc6aa7b1a2725e187e156e206c8d55caf88f74603383b6c4449e",
+        "9bb3b554b8d7b13378223a8e8312e05daa6a6592fd43881421f79f2c253c3b60",
+        "4ee0efd85f7c77e1498454acee9a7e485899bda7f58b2a53909c2b9acc7dde34"
+      ]
+    },
+    {
+      "episode": "ep02",
+      "seconds": 90.0,
+      "tempo": 1.0,
+      "integrated_lufs": -19.1,
+      "true_peak_dbtp": -1.3,
+      "video_lufs": -19.1,
+      "video_dbtp": -1.3,
+      "chars": 555,
+      "edits": 8,
+      "cer": 0.01441,
+      "scores": {
+        "reference": {
+          "mean": 0.6912,
+          "min": 0.5956,
+          "max": 0.7211,
+          "sd": 0.0359
+        },
+        "holdout": {
+          "mean": 0.5762,
+          "min": 0.5022,
+          "max": 0.6213,
+          "sd": 0.0298
+        },
+        "adjacent": {
+          "mean": 0.8843,
+          "min": 0.8608,
+          "max": 0.9011,
+          "sd": 0.0139
+        },
+        "first_last": 0.8724,
+        "weakest_start_s": 80,
+        "all_windows_min": 0.5022,
+        "lufs": {
+          "mean": -19.1,
+          "min": -20.6,
+          "max": -17.9,
+          "sd": 0.7303
+        },
+        "f0_hz": {
+          "mean": 116.9333,
+          "min": 103.5,
+          "max": 124.3,
+          "sd": 6.0349
+        }
+      },
+      "windows": [
+        {
+          "start_s": 0,
+          "reference": 0.7211,
+          "holdout": 0.5745,
+          "lufs": -18.3,
+          "f0_hz": 116.7
+        },
+        {
+          "start_s": 5,
+          "reference": 0.6671,
+          "holdout": 0.5614
+        },
+        {
+          "start_s": 10,
+          "reference": 0.7148,
+          "holdout": 0.5765,
+          "lufs": -18.7,
+          "f0_hz": 120.4
+        },
+        {
+          "start_s": 15,
+          "reference": 0.6861,
+          "holdout": 0.5816
+        },
+        {
+          "start_s": 20,
+          "reference": 0.7066,
+          "holdout": 0.5963,
+          "lufs": -19.4,
+          "f0_hz": 112.4
+        },
+        {
+          "start_s": 25,
+          "reference": 0.721,
+          "holdout": 0.5962
+        },
+        {
+          "start_s": 30,
+          "reference": 0.6772,
+          "holdout": 0.5813,
+          "lufs": -19.2,
+          "f0_hz": 114.2
+        },
+        {
+          "start_s": 35,
+          "reference": 0.7284,
+          "holdout": 0.6037
+        },
+        {
+          "start_s": 40,
+          "reference": 0.7112,
+          "holdout": 0.5838,
+          "lufs": -19.3,
+          "f0_hz": 124.3
+        },
+        {
+          "start_s": 45,
+          "reference": 0.6657,
+          "holdout": 0.5627
+        },
+        {
+          "start_s": 50,
+          "reference": 0.7008,
+          "holdout": 0.5761,
+          "lufs": -19.5,
+          "f0_hz": 116.9
+        },
+        {
+          "start_s": 55,
+          "reference": 0.711,
+          "holdout": 0.6109
+        },
+        {
+          "start_s": 60,
+          "reference": 0.698,
+          "holdout": 0.6213,
+          "lufs": -19.0,
+          "f0_hz": 121.1
+        },
+        {
+          "start_s": 65,
+          "reference": 0.7271,
+          "holdout": 0.6163
+        },
+        {
+          "start_s": 70,
+          "reference": 0.6958,
+          "holdout": 0.5736,
+          "lufs": -17.9,
+          "f0_hz": 122.9
+        },
+        {
+          "start_s": 75,
+          "reference": 0.6231,
+          "holdout": 0.5295
+        },
+        {
+          "start_s": 80,
+          "reference": 0.5956,
+          "holdout": 0.5022,
+          "lufs": -20.6,
+          "f0_hz": 103.5
+        }
+      ],
+      "parts": [
+        {
+          "start_s": 0.06,
+          "end_s": 14.06,
+          "chars_per_s": 6.43,
+          "edits": 2,
+          "chars": 90,
+          "differences": [
+            [
+              "它",
+              "他"
+            ],
+            [
+              "它",
+              "他"
+            ]
+          ],
+          "reference": 0.7092,
+          "holdout": 0.5811,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 14.0,
+          "generation_s": 24.6
+        },
+        {
+          "start_s": 14.393,
+          "end_s": 26.953,
+          "chars_per_s": 6.45,
+          "edits": 0,
+          "chars": 81,
+          "differences": [],
+          "reference": 0.7045,
+          "holdout": 0.6084,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 12.56,
+          "generation_s": 23.34
+        },
+        {
+          "start_s": 27.287,
+          "end_s": 40.807,
+          "chars_per_s": 6.36,
+          "edits": 1,
+          "chars": 86,
+          "differences": [
+            [
+              "它",
+              "他"
+            ]
+          ],
+          "reference": 0.707,
+          "holdout": 0.5888,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 13.52,
+          "generation_s": 23.68
+        },
+        {
+          "start_s": 41.14,
+          "end_s": 54.34,
+          "chars_per_s": 6.52,
+          "edits": 1,
+          "chars": 86,
+          "differences": [
+            [
+              "它",
+              "他"
+            ]
+          ],
+          "reference": 0.6992,
+          "holdout": 0.5776,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 13.2,
+          "generation_s": 22.92
+        },
+        {
+          "start_s": 54.673,
+          "end_s": 61.953,
+          "chars_per_s": 6.32,
+          "edits": 0,
+          "chars": 46,
+          "differences": [],
+          "reference": 0.7074,
+          "holdout": 0.5805,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 7.28,
+          "generation_s": 35.3
+        },
+        {
+          "start_s": 62.287,
+          "end_s": 73.167,
+          "chars_per_s": 6.53,
+          "edits": 1,
+          "chars": 71,
+          "differences": [
+            [
+              "得",
+              "的"
+            ]
+          ],
+          "reference": 0.7225,
+          "holdout": 0.646,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 10.88,
+          "generation_s": 20.12
+        },
+        {
+          "start_s": 73.6,
+          "end_s": 89.84,
+          "chars_per_s": 5.85,
+          "edits": 3,
+          "chars": 95,
+          "differences": [
+            [
+              "它",
+              "他"
+            ],
+            [
+              "它",
+              "他"
+            ],
+            [
+              "得",
+              "的"
+            ]
+          ],
+          "reference": 0.6451,
+          "holdout": 0.5286,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 16.24,
+          "generation_s": 28.55
+        }
+      ],
+      "flags": [
+        "ASR 1",
+        "ASR 3",
+        "ASR 4",
+        "ASR 6",
+        "ASR 7"
+      ],
+      "raw_total_s": 87.68,
+      "generation_total_s": 178.51,
+      "pcm_f32_sha256": "452b74918615ac6e90a186436f15352c8da021b7426306c7f505850e2689abcf",
+      "trimmed_total_s": 87.68,
+      "raw_pcm": [
+        "52584994c9d8c17585bc103f2c09afd2a208b0fdd78802318f4a1b688cb01957",
+        "1681c0599378a214bd3d70fe5e52a3efaece3c59d59e278edb51ce2dc8db3495",
+        "95d2f2aedde715ea93d444313a029dcd2e31f730e32231fdfee54854a902ea4d",
+        "542c2efb27f961a62ae0dce4c8961d50a38e151fa33dc92fa574cb05fd3f478f",
+        "3e1c1d4de6c01002298568c6d975d1bdfb4a997ea793eaf13d3e87f423c88134",
+        "de7d088f5e83e9c34dde2c7bea6b2dd92f9ca280852db715d19a9d12fd7c0300",
+        "f4e814db904a9dc528ec0ad0002c2282e6db99118f1cf7cfc3d6a22379d7a2f6"
+      ]
+    },
+    {
+      "episode": "ep03",
+      "seconds": 90.0,
+      "tempo": 1.0,
+      "integrated_lufs": -19.0,
+      "true_peak_dbtp": -1.3,
+      "video_lufs": -19.0,
+      "video_dbtp": -1.3,
+      "chars": 544,
+      "edits": 5,
+      "cer": 0.00919,
+      "scores": {
+        "reference": {
+          "mean": 0.6863,
+          "min": 0.6518,
+          "max": 0.7583,
+          "sd": 0.0307
+        },
+        "holdout": {
+          "mean": 0.6027,
+          "min": 0.5647,
+          "max": 0.6195,
+          "sd": 0.0155
+        },
+        "adjacent": {
+          "mean": 0.8568,
+          "min": 0.7497,
+          "max": 0.9217,
+          "sd": 0.049
+        },
+        "first_last": 0.8079,
+        "weakest_start_s": 25,
+        "all_windows_min": 0.503,
+        "lufs": {
+          "mean": -18.9333,
+          "min": -20.0,
+          "max": -18.2,
+          "sd": 0.5617
+        },
+        "f0_hz": {
+          "mean": 121.0111,
+          "min": 105.4,
+          "max": 146.6,
+          "sd": 12.4375
+        }
+      },
+      "windows": [
+        {
+          "start_s": 0,
+          "reference": 0.6857,
+          "holdout": 0.6112,
+          "lufs": -18.4,
+          "f0_hz": 128.0
+        },
+        {
+          "start_s": 5,
+          "reference": 0.7111,
+          "holdout": 0.6566
+        },
+        {
+          "start_s": 10,
+          "reference": 0.7062,
+          "holdout": 0.6095,
+          "lufs": -18.2,
+          "f0_hz": 118.1
+        },
+        {
+          "start_s": 15,
+          "reference": 0.6856,
+          "holdout": 0.568
+        },
+        {
+          "start_s": 20,
+          "reference": 0.6665,
+          "holdout": 0.5647,
+          "lufs": -18.5,
+          "f0_hz": 107.4
+        },
+        {
+          "start_s": 25,
+          "reference": 0.5675,
+          "holdout": 0.503
+        },
+        {
+          "start_s": 30,
+          "reference": 0.6599,
+          "holdout": 0.5937,
+          "lufs": -19.3,
+          "f0_hz": 105.4
+        },
+        {
+          "start_s": 35,
+          "reference": 0.7236,
+          "holdout": 0.6313
+        },
+        {
+          "start_s": 40,
+          "reference": 0.6927,
+          "holdout": 0.6195,
+          "lufs": -20.0,
+          "f0_hz": 109.3
+        },
+        {
+          "start_s": 45,
+          "reference": 0.7021,
+          "holdout": 0.6436
+        },
+        {
+          "start_s": 50,
+          "reference": 0.6633,
+          "holdout": 0.602,
+          "lufs": -18.7,
+          "f0_hz": 146.6
+        },
+        {
+          "start_s": 55,
+          "reference": 0.6854,
+          "holdout": 0.6128
+        },
+        {
+          "start_s": 60,
+          "reference": 0.6518,
+          "holdout": 0.6023,
+          "lufs": -18.6,
+          "f0_hz": 131.1
+        },
+        {
+          "start_s": 65,
+          "reference": 0.6583,
+          "holdout": 0.584
+        },
+        {
+          "start_s": 70,
+          "reference": 0.7583,
+          "holdout": 0.6183,
+          "lufs": -19.2,
+          "f0_hz": 124.0
+        },
+        {
+          "start_s": 75,
+          "reference": 0.7467,
+          "holdout": 0.6244
+        },
+        {
+          "start_s": 80,
+          "reference": 0.6926,
+          "holdout": 0.603,
+          "lufs": -19.5,
+          "f0_hz": 119.2
+        }
+      ],
+      "parts": [
+        {
+          "start_s": 0.06,
+          "end_s": 10.7,
+          "chars_per_s": 6.95,
+          "edits": 3,
+          "chars": 74,
+          "differences": [
+            [
+              "它",
+              "他"
+            ],
+            [
+              "得",
+              "的"
+            ],
+            [
+              "得",
+              "的"
+            ]
+          ],
+          "reference": 0.6802,
+          "holdout": 0.6252,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 10.64,
+          "generation_s": 19.25
+        },
+        {
+          "start_s": 10.942,
+          "end_s": 23.012,
+          "chars_per_s": 6.55,
+          "edits": 0,
+          "chars": 79,
+          "differences": [],
+          "reference": 0.6882,
+          "holdout": 0.579,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 12.08,
+          "generation_s": 21.39
+        },
+        {
+          "start_s": 23.253,
+          "end_s": 37.173,
+          "chars_per_s": 6.32,
+          "edits": 1,
+          "chars": 88,
+          "differences": [
+            [
+              "得",
+              "的"
+            ]
+          ],
+          "reference": 0.6101,
+          "holdout": 0.5329,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 13.92,
+          "generation_s": 25.51
+        },
+        {
+          "start_s": 37.415,
+          "end_s": 51.495,
+          "chars_per_s": 6.18,
+          "edits": 0,
+          "chars": 87,
+          "differences": [],
+          "reference": 0.7282,
+          "holdout": 0.649,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 14.08,
+          "generation_s": 24.17
+        },
+        {
+          "start_s": 51.737,
+          "end_s": 60.857,
+          "chars_per_s": 5.48,
+          "edits": 0,
+          "chars": 50,
+          "differences": [],
+          "reference": 0.6575,
+          "holdout": 0.5823,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 9.12,
+          "generation_s": 41.52
+        },
+        {
+          "start_s": 61.098,
+          "end_s": 73.018,
+          "chars_per_s": 5.7,
+          "edits": 1,
+          "chars": 68,
+          "differences": [
+            [
+              "它",
+              "他"
+            ]
+          ],
+          "reference": 0.6336,
+          "holdout": 0.5813,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 11.92,
+          "generation_s": 24.62
+        },
+        {
+          "start_s": 73.36,
+          "end_s": 89.84,
+          "chars_per_s": 5.95,
+          "edits": 0,
+          "chars": 98,
+          "differences": [],
+          "reference": 0.754,
+          "holdout": 0.628,
+          "backend": "full_graph",
+          "fallbacks": [],
+          "eos": true,
+          "raw_seconds": 16.48,
+          "generation_s": 29.74
+        }
+      ],
+      "flags": [
+        "ASR 1",
+        "ASR 3",
+        "ASR 6"
+      ],
+      "raw_total_s": 88.24,
+      "generation_total_s": 186.2,
+      "pcm_f32_sha256": "319d0e541e87485eddba03a5d9adc10904a00c8861d8ad646c4eee7d2e11df04",
+      "trimmed_total_s": 88.23,
+      "raw_pcm": [
+        "6e98fc3ab650cc3ccdd904c40d58ed049cb0412cec1282a79117a97662325b86",
+        "e7c609aef7d30114d7a915dacb87ce445cc8a23c056f7b97dca03a670cac86ef",
+        "a4f31b6c2ee152795607729c601967f41d0750be959e67856049aff392650d7b",
+        "8879d7e089f7869e0c0dccbb1b9e20334358e6e7df55aca5359326e9d104c7c3",
+        "accef60c76f87ee05afeb62b7a5326fadd94b40a121086daa26942dc763210a5",
+        "76b45c071e03643822eb909ed40325b63349d615122dfb38d2a5c5258b604aac",
+        "1709831751fccb7fd9739de2141c1e59dd2975d0bf647f35f578d06549425076"
+      ]
+    }
+  ],
+  "cross": [
+    {
+      "episodes": [
+        "ep01",
+        "ep02"
+      ],
+      "centroid": 0.9787,
+      "all_pairs": {
+        "mean": 0.8524,
+        "min": 0.7751,
+        "max": 0.9065,
+        "sd": 0.0259
+      }
+    },
+    {
+      "episodes": [
+        "ep01",
+        "ep03"
+      ],
+      "centroid": 0.9733,
+      "all_pairs": {
+        "mean": 0.8347,
+        "min": 0.7563,
+        "max": 0.9029,
+        "sd": 0.028
+      }
+    },
+    {
+      "episodes": [
+        "ep02",
+        "ep03"
+      ],
+      "centroid": 0.9799,
+      "all_pairs": {
+        "mean": 0.8441,
+        "min": 0.777,
+        "max": 0.902,
+        "sd": 0.0302
+      }
+    }
+  ],
+  "review_pairs": [],
+  "configuration": {
+    "model": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+    "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+    "parameters": {
+      "language": "Chinese",
+      "non_streaming_mode": true,
+      "do_sample": true,
+      "temperature": 0.9,
+      "top_k": 50,
+      "top_p": 1.0,
+      "repetition_penalty": 1.05,
+      "subtalker_dosample": true,
+      "subtalker_temperature": 0.9,
+      "subtalker_top_k": 50,
+      "subtalker_top_p": 1.0,
+      "max_new_tokens": 960
+    },
+    "seed": 42,
+    "mode": "ICL",
+    "runtime": {
+      "python": "3.12.13",
+      "torch": "2.14.0+rocm10.2.0",
+      "hip": "7.17.26434",
+      "rocm": "10.2.0",
+      "qwen": "0.1.1",
+      "gpu": "AMD Radeon(TM) 860M Graphics",
+      "arch": "gfx1152",
+      "sdpa": "torch.bfloat16",
+      "binary_rope": false
+    },
+    "uvr": "e411182ce2c53541fefdcc99a8f46f2fe03978eb22038b9497c1d9d95a00fad4",
+    "qa_versions": {
+      "sherpa-onnx": "2.0.4",
+      "praat-parselmouth": "0.4.6",
+      "ffmpeg": "9.0.2"
+    }
+  },
+  "probe_repeats": [
+    {
+      "probe": 1,
+      "seconds": 8.64,
+      "pcm_f32_sha256": "cf1d96e4670252d3f818eb6555e9c583a1f4dfd8ef02b2b60fc6a9693e8bba0b",
+      "matches_first": true
+    },
+    {
+      "probe": 2,
+      "seconds": 9.2,
+      "pcm_f32_sha256": "4e79cc1eada7cba95470f50ec5963ead1c19d42511c03e26e483030ed23bab18",
+      "matches_first": true
+    },
+    {
+      "probe": 1,
+      "seconds": 8.64,
+      "pcm_f32_sha256": "cf1d96e4670252d3f818eb6555e9c583a1f4dfd8ef02b2b60fc6a9693e8bba0b",
+      "matches_first": true
+    },
+    {
+      "probe": 2,
+      "seconds": 9.2,
+      "pcm_f32_sha256": "4e79cc1eada7cba95470f50ec5963ead1c19d42511c03e26e483030ed23bab18",
+      "matches_first": true
+    }
+  ]
+}
