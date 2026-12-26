@@ -1,0 +1,13 @@
+{
+  "source_sha256": "d300e1e629c0671b7e5dfffdd4d12dd0db931c19eb391d5f21d02a90254e5cd8",
+  "seconds": 3.02,
+  "origin": "https://www.bilibili.com/video/BV1bVU6ziEEv/",
+  "origin_time_seconds_approx": [
+    305,
+    308
+  ],
+  "published_by": "project owner AIwork4me upon request to make lecturer L01 reproducible",
+  "authorization_note": "The paired 3.02s reference is an excerpt of the public Bilibili source already bundled locally for this LivingCourse project, published by the project owner to fulfil the replay request. This distribution is based on user authorization, not independent proof of third-party guest voice rights. No whole source film/audio or private recordings are included. Attribute AI synthesis, do not impersonate the guest.",
+  "redistributed_file": "source_3s.wav, project excerpt (not independent laboratory recording)",
+  "license_scope": "Display here follows project-owner authorization; no independent verification of third-party speaker rights."
+}

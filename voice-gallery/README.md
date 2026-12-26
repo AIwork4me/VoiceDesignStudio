@@ -9,6 +9,8 @@
 | 天文馆亲子导览 | 温暖的普通话女声，中低音，语速舒缓 | [八分钟前的阳光](planetarium-guide/) | [试听合成样音 · 12.72 秒](https://raw.githubusercontent.com/AIwork4me/VoiceDesignStudio/main/voice-gallery/planetarium-guide/sample.mp3) |
 | 本地 AI / 技术讲解短视频 | **男攻城狮 · 优先用**，已听审的中文科技讲解角色；不是作者真人 | [男攻城狮 · 本机首选](male-engineers/) | [试听固定样音 · 6.24 秒](male-engineers/sample.wav) |
 
+| 较长技术讲解 · 仅声纹探索 | **讲解版男攻城狮**：用户略偏好 L01，尚未全面验收 | [L01 可复现案例](lecturer-male-engineers/) | [试听固定样音 · 48.16 秒](lecturer-male-engineers/sample.wav) |
+
 ## 提交一份案例
 
 1. Fork 仓库。复制 [`_template/README.md`](_template/README.md) 到新文件夹，名称可以用 `museum-guide`、`morning-podcast` 这样的短名。

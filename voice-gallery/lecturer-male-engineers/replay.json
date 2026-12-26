@@ -1,0 +1,74 @@
+{
+  "id": "lecturer-male-engineers",
+  "name": "讲解版男攻城狮",
+  "version": "1.0.0",
+  "status": "L01 published for replay; original male-engineers remains separate",
+  "model": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+  "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+  "qwen_tts": "0.1.1",
+  "reference": "paired-reference/source_3s.wav",
+  "reference_sha256": "d300e1e629c0671b7e5dfffdd4d12dd0db931c19eb391d5f21d02a90254e5cd8",
+  "reference_seconds": 3.02,
+  "reference_format": "24kHz mono float32",
+  "reference_text": "答案就藏在这两张卡的使用方式里",
+  "icl_mode": false,
+  "x_vector_only_mode": true,
+  "use_reference_text": false,
+  "reference_text_note": "Answer for provenance only. In this voice reference text/audio codes are excluded from generation; do not set ref_text in the generate call.",
+  "target_embedding": {
+    "dtype": "torch.bfloat16 (view as float32 before SHA-256)",
+    "description": "2048d vector extracted by pinned official speaker_encoder from included source_3s.wav; deterministic conditioning checks rather than a trained voice replacement",
+    "float32_after_loading_bf16_sha256": "c29d60957bd11f16212c972a8a22bf96157def906316c5ef176aad21389a52d4"
+  },
+  "sample_audio": {
+    "file": "sample.wav",
+    "sha256": "32ee4ec0bf01898019db1fcc0942be5b004b8c4e637278edd3893f48d09d4e96",
+    "seconds": 48.16,
+    "samples": 1155840,
+    "sample_rate": 24000,
+    "format": "WAV FLOAT mono",
+    "postprocessing": "none; not concatenated, stretched or peak-normalized",
+    "pcm_sha256": "15e35c9fc42ad8e6f28d1cfb360b4c5855fc2a0bbc4398078c6feedf93d25fca"
+  },
+  "expected_repro": {
+    "wav_sha256": "按照同机同栈固定工作负载的期望值：32ee4ec0...。换显卡/不同运行时可能不同，不要将字节不同直接当音色不一。",
+    "seed": "20261232；采样不是固定时长保证。",
+    "local_result": "同机同栈以公开脚本从发布参考重新提取声纹，实测46.56秒，未得到48.16秒同字节；声纹提取值也稍不同。保留新输出，不宣称逐位复现。",
+    "acceptance": "所有新字句需重听，时长约60秒未实现。"
+  },
+  "seed": 20261232,
+  "settings": {
+    "language": "Chinese",
+    "non_streaming_mode": true,
+    "do_sample": true,
+    "temperature": 1,
+    "top_k": 50,
+    "top_p": 1,
+    "repetition_penalty": 1.05,
+    "subtalker_dosample": true,
+    "subtalker_temperature": 1,
+    "subtalker_top_k": 50,
+    "subtalker_top_p": 1,
+    "max_new_tokens": 2200
+  },
+  "userFeedback": {
+    "recorded": "2026-12-26",
+    "text": "L01 和 L03 都差不多，我更喜欢L01 一点点，L02 明显次于L01",
+    "context": "LivingCourse user audition of full candidates, relative preference only. Not a per-word acceptance, same-hardware identity proof, or public availability claim."
+  },
+  "publication_notes": "AI synthetic narrator. User preferred L01 slightly over close L03; L02 worse. A preference signal, not a universal identity/MOS certification.",
+  "reference_claims": "The paired 3.02s reference is an excerpt of the public Bilibili source already bundled locally for this LivingCourse project, published by the project owner to fulfil the replay request. This distribution is based on user authorization, not independent proof of third-party guest voice rights. No whole source film/audio or private recordings are included. Attribute AI synthesis, do not impersonate the guest.",
+  "model_files": {
+    "config.json": "b4f01752d15a488abde3e1ab44723ae4f4b9e68a4037257b098b3737893cc1f9",
+    "generation_config.json": "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa",
+    "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+    "model.safetensors": "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c",
+    "preprocessor_config.json": "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119",
+    "speech_tokenizer/config.json": "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167",
+    "speech_tokenizer/configuration.json": "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd",
+    "speech_tokenizer/model.safetensors": "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258",
+    "speech_tokenizer/preprocessor_config.json": "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb",
+    "tokenizer_config.json": "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  }
+}
