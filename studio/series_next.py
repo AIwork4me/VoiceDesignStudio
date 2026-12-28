@@ -6,11 +6,11 @@ from pathlib import Path
 from .engine import require
 from .runtime import load
 from .series import generate
-from .series_mix import assemble
+from .series_mix import DEFAULT_TAIL_MS, assemble
 from .series_report import report
 
 
-def build(config, script, out, baseline):
+def build(config, script, out, baseline, tail_ms=DEFAULT_TAIL_MS):
     settings = load(config)
     require(
         settings and all(Path(v).is_absolute() for v in settings.values()),
@@ -28,9 +28,13 @@ def build(config, script, out, baseline):
     require(not result.exists(), "已保存本次报告，请换用新的输出目录")
     if dest.exists():
         # A mix can be reviewed again without regenerating or overwriting it.
-        require((dest / "mix.json").is_file(), "已有不完整文件，请换用新的输出目录")
+        receipt = load(dest / "mix.json")
+        require(
+            receipt and receipt.get("tail_ms") == tail_ms,
+            "已有混音不完整或片尾设置不同，请换用新的输出目录",
+        )
     else:
-        assemble(work, plans[0], out, paths.get("uvr"))
+        assemble(work, plans[0], out, paths.get("uvr"), tail_ms=tail_ms)
     report(
         work,
         paths["ref"],
@@ -49,5 +53,6 @@ if __name__ == "__main__":
     p.add_argument("--config", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--baseline", type=Path)
+    p.add_argument("--tail-ms", type=int, default=DEFAULT_TAIL_MS, help="片尾停留毫秒")
     p.add_argument("script", type=Path)
     build(**vars(p.parse_args()))

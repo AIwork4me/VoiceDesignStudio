@@ -10,10 +10,25 @@ import soundfile as sf
 from .engine import pcm_hash, require
 from .runtime import load, save, sha
 from .series import fingerprint
-from .series_mix import TARGET, read_plan
+from .series_mix import FRAME, read_plan
 from .series_qa import RATE, Meter, compare, level, normalize_text, read_audio, unit
 
 WINDOW = 10 * RATE
+STEP = WINDOW // 2
+
+
+def window_starts(samples):
+    """Cover the final sample even when it falls between regular window ends."""
+    last = max(0, samples - WINDOW)
+    starts = list(range(0, last + 1, STEP))
+    if starts[-1] != last:
+        starts.append(last)
+    return starts
+
+
+def disjoint(starts):
+    # An extra overlapping tail window must not change the cross-episode scores.
+    return [i for i, start in enumerate(starts) if start % WINDOW == 0]
 
 
 def summary(values):
@@ -26,16 +41,21 @@ def summary(values):
     )
 
 
-def similarities(v, anchor, holdout):
-    independent = v[::2]
+def similarities(v, anchor, holdout, starts=None):
+    if starts is None:
+        starts = range(0, len(v) * STEP, STEP)
+    independent = v[disjoint(starts)]
     adjacent = np.sum(independent[:-1] * independent[1:], axis=1)
+    checks = v @ holdout
     return dict(
         reference=summary(independent @ anchor),
         holdout=summary(independent @ holdout),
-        adjacent=summary(adjacent),
-        first_last=round(float(independent[0] @ independent[-1]), 4),
-        weakest_start_s=int((v @ holdout).argmin()) * 5,
-        all_windows_min=round(float((v @ holdout).min()), 4),
+        adjacent=summary(adjacent) if adjacent.size else None,
+        first_last=round(float(independent[0] @ independent[-1]), 4)
+        if adjacent.size
+        else None,
+        weakest_start_s=round(starts[checks.argmin()] / RATE, 3),
+        all_windows_min=round(float(checks.min()), 4),
     )
 
 
@@ -65,30 +85,39 @@ def audit(work, folder, meter, anchor, holdout):
         "成品 WAV 已变化",
     )
     y = read_audio(master)
-    require(len(y) == TARGET and info["rate"] == RATE, "成品时间轴已变化")
+    samples = info.get("samples")
+    require(
+        type(samples) is int
+        and samples == len(y)
+        and samples % FRAME == 0
+        and info["rate"] == RATE,
+        "成品时间轴已变化",
+    )
     loud, peak = level(y)
     require(-19.6 <= loud <= -18.4 and peak <= -1.0, "响度或真峰值超限")
     video, sr = sf.read(folder / "video-48k.wav", dtype="float32")
     require(
-        sr == 2 * RATE and video.shape == (2 * TARGET,) and np.isfinite(video).all(),
+        sr == 2 * RATE and video.shape == (2 * samples,) and np.isfinite(video).all(),
         "剪辑音频格式有误",
     )
     video_loud, video_peak = level(video, sr)
     require(-19.6 <= video_loud <= -18.4 and video_peak <= -1.0, "剪辑音频电平超限")
     pieces = []
     flags = []
-    prev = 0
+    cursor = None
     for i, (part, (_, take)) in enumerate(
         zip(info["parts"], read_plan(work, plan), strict=True), 1
     ):
-        start, stop = part["start"], part["end"]
+        start, stop, gap = part["start"], part["end"], part.get("following_gap")
         require(
-            prev <= start < stop <= TARGET
+            all(type(n) is int for n in (start, stop, gap))
+            and (cursor is None or cursor == start)
+            and 0 <= start < stop < stop + gap <= samples
             and part["text"] == take["spoken_text"]
             and part["sha256"] == take["sha256"],
             "时间轴与读稿不符",
         )
-        prev = stop
+        cursor = stop + gap
         clip = y[start:stop]
         v = meter.embed(clip)
         text = meter.recognize(clip)
@@ -111,24 +140,39 @@ def audit(work, folder, meter, anchor, holdout):
                 generation_s=round(take["elapsed"], 2),
             )
         )
-    windows = [y[i : i + WINDOW] for i in range(0, len(y) - WINDOW + 1, WINDOW // 2)]
+    require(cursor == samples, "末段和尾部停顿未覆盖成品时间轴")
+    if "tail_ms" in info:  # Historical mixes only stored the actual final gap.
+        tail_ms = info["tail_ms"]
+        tail = info["parts"][-1]["following_gap"]
+        require(
+            type(tail_ms) is int
+            and tail_ms > 0
+            and 0 <= tail - tail_ms * RATE // 1000 < FRAME,
+            "片尾停顿与指定时长不符",
+        )
+    starts = window_starts(samples)
+    windows = [y[i : i + WINDOW] for i in starts]
     vectors = np.stack([meter.embed(w) for w in windows])
-    scores = similarities(vectors, anchor, holdout)
+    scores = similarities(vectors, anchor, holdout, starts)
     rows = [
         dict(
-            start_s=5 * i,
+            start_s=round(start / RATE, 3),
+            end_s=round(min(start + WINDOW, samples) / RATE, 3),
             reference=round(float(v @ anchor), 4),
             holdout=round(float(v @ holdout), 4),
         )
-        for i, v in enumerate(vectors)
+        for start, v in zip(starts, vectors)
     ]
-    for row, win in zip(rows[::2], windows[::2]):
-        row.update(lufs=level(win)[0], f0_hz=pitch(win))
+    independent = disjoint(starts)
+    for i in independent:
+        rows[i].update(lufs=level(windows[i])[0], f0_hz=pitch(windows[i]))
     scores.update(
-        lufs=summary([r["lufs"] for r in rows[::2]]),
-        f0_hz=summary([r["f0_hz"] for r in rows[::2]]),
+        lufs=summary([rows[i]["lufs"] for i in independent]),
+        f0_hz=summary([rows[i]["f0_hz"] for i in independent]),
     )
-    if scores["adjacent"]["min"] < 0.65 or scores["first_last"] < 0.65:
+    if scores["adjacent"] and (
+        scores["adjacent"]["min"] < 0.65 or scores["first_last"] < 0.65
+    ):
         flags.append("speaker drift")
     if scores["all_windows_min"] < 0.40 or scores["holdout"]["mean"] < 0.5:
         flags.append("review against holdout")
@@ -153,7 +197,7 @@ def audit(work, folder, meter, anchor, holdout):
         flags=flags,
     )
     texts = {normalize_text(p["text"]) for p in info["parts"]}
-    return result, vectors[::2], texts
+    return result, vectors[independent], texts
 
 
 def cross_episode(first, second):

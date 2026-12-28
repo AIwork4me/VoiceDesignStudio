@@ -1,5 +1,6 @@
 """CPU checks. Real voice measurements are recorded separately in the case study."""
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,7 +9,15 @@ from unittest.mock import Mock, patch
 import numpy as np
 import soundfile as sf
 
-from studio import engine, series, series_mix, series_prepare, series_qa, series_report
+from studio import (
+    engine,
+    series,
+    series_mix,
+    series_next,
+    series_prepare,
+    series_qa,
+    series_report,
+)
 from studio.runtime import load, sha
 from studio.series_qa import RATE
 
@@ -48,11 +57,9 @@ class NarratorTests(unittest.TestCase):
                     [len(series_qa.normalize_text(line)) for line in lines],
                     [p["chars"] for p in parts],
                 )
-                self.assertEqual(item["seconds"] * RATE, series_mix.TARGET)
-                frames = round(sum(p["end_s"] - p["start_s"] for p in parts) * RATE)
-                self.assertAlmostEqual(
-                    series_mix.timing(frames, len(parts)), 1, places=5
-                )
+                # Historical measurements describe those three exports only.
+                self.assertEqual(item["seconds"], 90)
+                self.assertLess(parts[-1]["end_s"], item["seconds"])
 
     def test_mode_and_series_lock(self):
         for transcript, mode in [("", "icl"), ("参考", "x"), ("参考", "other")]:
@@ -169,20 +176,62 @@ class NarratorTests(unittest.TestCase):
             self.assertEqual(len(plans), 1)
             self.assertEqual(gpu.call_args.args[-1], "")
 
-    def test_fit_without_stretch(self):
-        clips = [np.ones(round(12.5 * RATE), np.float32)] * 7
-        result, gaps, ratio = series_mix.fit(clips)
-        self.assertEqual(ratio, 1)
-        self.assertEqual(
-            sum(map(len, result)) + sum(gaps) + series_mix.HEAD + series_mix.TAIL,
-            90 * RATE,
-        )
-        self.assertEqual(gaps[-1] - gaps[-2], round(0.1 * RATE))
-        for sec in (80.18, 102):
+    def test_natural_duration_and_frame_rounding(self):
+        for sec in (80.18, 89, 102):
+            with self.subTest(seconds=sec):
+                lengths = [10 * RATE] * 5 + [round((sec - 50) * RATE)]
+                total, gaps = series_mix.timing(lengths)
+                self.assertEqual(total, series_mix.HEAD + sum(lengths) + sum(gaps))
+                self.assertEqual(gaps[:-2], [series_mix.GAP] * 4)
+                self.assertEqual(gaps[-2], series_mix.GAP + series_mix.BEFORE_CLOSE)
+                self.assertEqual(total % series_mix.FRAME, 0)
+                self.assertIn(gaps[-1] - round(0.6 * RATE), range(series_mix.FRAME))
+                self.assertNotEqual(total, 90 * RATE)
+        total, gaps = series_mix.timing([RATE + 3], tail_ms=1250)
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(total, series_mix.HEAD + RATE + 3 + gaps[0])
+        self.assertIn(gaps[0] - round(1.25 * RATE), range(series_mix.FRAME))
+        for ms in (0, -1, 5.1):
             with self.assertRaises(ValueError):
-                series_mix.timing(round(sec * RATE), 6)
-        for sec in (86.33, 87.68, 88.23):
-            self.assertAlmostEqual(series_mix.timing(round(sec * RATE), 7), 1, places=5)
+                series_mix.timing([RATE], ms)
+
+    def test_keep_quiet_final_syllable(self):
+        data = np.full(RATE + 57, 0.001, np.float32)
+        data[: RATE // 2] = 0.1
+        clip, cuts = series_mix.edges(data, last=True)
+        self.assertEqual(cuts, [0, 0])
+        self.assertEqual(len(clip), len(data))
+        self.assertEqual(clip[-100], data[-100])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg required for WAV round-trip")
+    def test_mix_keeps_single_take_and_requested_tail(self):
+        plan = self.root / "plans" / "one.json"
+        series.lock(plan, dict(profile="test"))
+        take = dict(spoken_text="讲完了。", sha256="test")
+        pcm = np.sin(np.arange(RATE * 2 + 27) * 0.05).astype(np.float32) * 0.15
+        with patch.object(series_mix, "read_plan", return_value=[(pcm, take)]):
+            dest = series_mix.assemble(self.root, plan, self.root, tail_ms=850)
+        mix = load(dest / "mix.json")
+        part = mix["parts"][-1]
+        self.assertEqual(mix["tempo"], 1.0)
+        self.assertEqual(part["end"] - part["start"], len(pcm))
+        self.assertEqual(part["end"] + part["following_gap"], mix["samples"])
+        self.assertIn(
+            part["following_gap"] - 850 * RATE // 1000, range(series_mix.FRAME)
+        )
+        self.assertEqual(sf.info(dest / "narration.wav").frames, mix["samples"])
+        self.assertEqual(sf.info(dest / "video-48k.wav").frames, 2 * mix["samples"])
+
+    def test_do_not_reuse_a_different_ending(self):
+        config = self.root / "config.json"
+        series.lock(config, {k: str(self.root) for k in ("work", "ref", "transcript")})
+        plan = self.root / "plans" / "test.json"
+        dest = self.root / "test"
+        dest.mkdir()
+        series.lock(dest / "mix.json", dict(tail_ms=600))
+        with patch.object(series_next, "generate", return_value=[plan]):
+            with self.assertRaisesRegex(ValueError, "片尾"):
+                series_next.build(config, plan, self.root, None, tail_ms=1100)
 
     def test_readback(self):
         self.assertEqual(series_qa.compare("两张卡，16 G。", "两张卡16g")["edits"], 0)
