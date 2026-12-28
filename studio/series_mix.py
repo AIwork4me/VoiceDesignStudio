@@ -12,9 +12,11 @@ from .series import fingerprint, verify_take
 from .series_prepare import separate
 from .series_qa import RATE, ffmpeg, level, read_audio
 
-TARGET = 90 * RATE
+FRAME = RATE // 30
 HEAD = round(0.06 * RATE)
-TAIL = round(0.16 * RATE)
+GAP = round(0.32 * RATE)
+BEFORE_CLOSE = round(0.10 * RATE)
+DEFAULT_TAIL_MS = 600
 LOUDNESS = -19.0
 
 
@@ -24,14 +26,14 @@ def filter_audio(y, filters, rate=RATE):
     ).copy()
 
 
-def edges(y):
-    """Trim only long quiet margins. Keep at least 80 ms on either side when present."""
+def edges(y, *, last=False):
+    """Keep the final take through its last sample, including quiet consonants."""
     block = RATE // 100
     rms = (y[: len(y) // block * block].reshape(-1, block) ** 2).mean(axis=1)
     active = np.flatnonzero(rms > 1e-5)
     require(active.size > 0, "未检测到语音")
     start = max(0, int(active[0]) - 8) * block
-    stop = min(len(y), (int(active[-1]) + 9) * block)
+    stop = len(y) if last else min(len(y), (int(active[-1]) + 9) * block)
     clip = y[start:stop].copy()
     fade = np.linspace(0, 1, round(0.003 * RATE))
     clip[: len(fade)] *= fade
@@ -39,36 +41,18 @@ def edges(y):
     return clip, [start, len(y) - stop]
 
 
-def timing(frames, count):
-    require(count >= 2, "一集至少两段")
-    # Prefer changing pauses to changing tempo. Reserve extra space before the end.
-    budget = TARGET - HEAD - TAIL - round(0.10 * RATE)
-    needed = (budget - frames) / (count - 1)
-    gap = int(np.clip(needed, 0.22 * RATE, 0.60 * RATE))
-    goal = budget - gap * (count - 1)
-    require(goal > 0, "分段过多")
-    factor = frames / goal
-    require(
-        0.95 <= factor <= 1.05,
-        f"语音 {frames / RATE:.2f} 秒，需要 {factor:.3f} 倍速。请{'增加' if factor < 1 else '精简'}稿件，原音已保留",
-    )
-    return factor
-
-
-def fit(clips):
-    count = len(clips)
-    factor = timing(sum(map(len, clips)), count)
-    if abs(factor - 1) < 1e-5:
-        factor = 1.0
-    else:
-        clips = [filter_audio(y, f"atempo={factor:.9f}") for y in clips]
-    extra = round(0.10 * RATE)
-    free = TARGET - sum(map(len, clips)) - HEAD - TAIL - extra
-    gap, rest = divmod(free, count - 1)
-    require(0.15 * RATE <= gap <= 0.67 * RATE, "变速后停顿超限，请调整稿件")
-    gaps = [gap + int(i < rest) for i in range(count - 1)]
-    gaps[-1] += extra
-    return clips, gaps, factor
+def timing(lengths, tail_ms=DEFAULT_TAIL_MS):
+    """Return total samples and pauses after each take. Round up only once."""
+    require(lengths and all(n > 0 for n in lengths), "至少需要一段完整录音")
+    require(type(tail_ms) is int and tail_ms > 0, "片尾停留须为正整数毫秒")
+    gaps = [GAP] * (len(lengths) - 1)
+    if gaps:
+        gaps[-1] += BEFORE_CLOSE
+    gaps.append(tail_ms * RATE // 1000)
+    total = HEAD + sum(lengths) + sum(gaps)
+    pad = -total % FRAME
+    gaps[-1] += pad
+    return total + pad, gaps
 
 
 def master(y):
@@ -105,16 +89,14 @@ def read_plan(work, plan):
         yield y, take
 
 
-def assemble(work, plan, out, uvr=None):
+def assemble(work, plan, out, uvr=None, *, tail_ms=DEFAULT_TAIL_MS):
     raw = list(read_plan(work, plan))
-    trimmed, cuts = zip(*(edges(y) for y, _ in raw))
-    clips, gaps, factor = fit(trimmed)
-    mix = np.zeros(TARGET, dtype=np.float32)
+    trimmed = [edges(y, last=i == len(raw) - 1) for i, (y, _) in enumerate(raw)]
+    total, gaps = timing([len(clip) for clip, _ in trimmed], tail_ms)
+    mix = np.zeros(total, dtype=np.float32)
     cursor = HEAD
     parts = []
-    for (src, take), clip, cut, gap in zip(
-        raw, clips, cuts, gaps + [TAIL], strict=True
-    ):
+    for (src, take), (clip, cut), gap in zip(raw, trimmed, gaps, strict=True):
         y, gain = master(clip)
         end = cursor + len(y)
         mix[cursor:end] = y
@@ -131,7 +113,7 @@ def assemble(work, plan, out, uvr=None):
             )
         )
         cursor = end + gap
-    require(cursor == TARGET, "成品时间轴有误")
+    require(cursor == total, "成品时间轴有误")
     # Account for gain reduction and the actual gaps, with true-peak headroom.
     pre_loudness, pre_peak = level(mix)
     trim_db = min(LOUDNESS - pre_loudness, -1.25 - pre_peak)
@@ -140,7 +122,7 @@ def assemble(work, plan, out, uvr=None):
     if uvr:
         # Remove residual backing on a copy. Do not feed the result back to TTS.
         mix = separate(mix, uvr)
-        require(len(mix) == TARGET and np.isfinite(mix).all(), "分离后长度或采样异常")
+        require(len(mix) == total and np.isfinite(mix).all(), "分离后长度或采样异常")
         post_loudness, post_peak = level(mix)
         cleanup_db = min(LOUDNESS - post_loudness, -1.25 - post_peak)
         mix *= 10 ** (cleanup_db / 20)
@@ -153,7 +135,7 @@ def assemble(work, plan, out, uvr=None):
     require(np.array_equal(read_audio(master_path), mix), "成品 WAV 复读有误")
     video_path = dest / "video-48k.wav"
     high = filter_audio(mix, "aresample=48000", RATE * 2)
-    require(len(high) == 2 * TARGET and np.max(np.abs(high)) < 1, "48 kHz 转换失败")
+    require(len(high) == 2 * total and np.max(np.abs(high)) < 1, "48 kHz 转换失败")
     sf.write(video_path, high, RATE * 2, subtype="PCM_24")
     back, sr = sf.read(video_path, dtype="float32")
     require(
@@ -167,7 +149,8 @@ def assemble(work, plan, out, uvr=None):
         samples=len(mix),
         lufs=integrated,
         dbtp=peak,
-        tempo=factor,
+        tempo=1.0,
+        tail_ms=tail_ms,
         trim_db=round(trim_db, 3),
         separator=sha(uvr) if uvr else None,
         cleanup_db=round(cleanup_db, 3),
@@ -177,7 +160,7 @@ def assemble(work, plan, out, uvr=None):
         review="PENDING_HUMAN",
     )
     save(dest / "mix.json", receipt)
-    print(dest.name, "90 s", round(factor, 5), integrated, peak, flush=True)
+    print(dest.name, f"{total / RATE:.3f} s", "1x", integrated, peak, flush=True)
     return dest
 
 
@@ -185,8 +168,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--work", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
-    p.add_argument("--uvr", type=Path, help="Optional speech cleanup on the 90 s mix")
+    p.add_argument("--uvr", type=Path, help="Optional speech cleanup on the final mix")
+    p.add_argument("--tail-ms", type=int, default=DEFAULT_TAIL_MS, help="片尾停留毫秒")
     p.add_argument("plans", nargs="+", type=Path)
     args = p.parse_args()
     for path in args.plans:
-        assemble(args.work, path, args.out, args.uvr)
+        assemble(args.work, path, args.out, args.uvr, tail_ms=args.tail_ms)

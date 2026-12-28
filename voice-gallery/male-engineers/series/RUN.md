@@ -2,13 +2,15 @@
 
 [实验与结论](README.md) · [准备参考](../../../studio/series_prepare.py) · [合成](../../../studio/series.py) · [时间轴](../../../studio/series_mix.py) · [检查](../../../studio/series_report.py) · [下一集](../../../studio/series_next.py)
 
+**先把故事讲完。** 新片没有固定总长。按本期内容决定段数，先把开头的问题和结尾的回答写清楚。旧样片的 90 秒只用于回看历史结果。
+
 在仓库根目录运行。所有输入与输出放在你自己的本地目录。代码不请求外部音频或上传声音。没有录音授权时，可先用原案例里的合成样音练习 ICL，另备同声线的独立留出句做对照。换素材后分数不能和本实验直接通用。
 
 ## 准备环境
 
 先按[工作室安装说明](../../../README.md)建立 Python 3.12 环境，准备 `Qwen/Qwen3-TTS-12Hz-1.7B-Base`。沿用工作室的 ROCm 加载器，固定 `qwen-tts==0.1.1` 与 [11 个快照文件](../../../studio/series_base.json)。`VDS_MODELS` 指向包含版本号子目录的模型根目录。首次合成校验权重，GPU 不可用时停止。此处仅实测 Windows 11、Radeon 860M gfx1152、ROCm 10.2.0、BF16 和 SDPA。完整版本见[记录](measurements.json)。
 
-额外工具为带 ebur128、alimiter、atempo 和 aresample 的 FFmpeg，以及本机分析包。可使用独立目录安装，避免影响工作室本身。以下示例需要替换模型路径和本机工作目录。PowerShell 7 示例如下。
+额外工具为带 ebur128、alimiter 和 aresample 的 FFmpeg，以及本机分析包。可使用独立目录安装，避免影响工作室本身。以下示例需要替换模型路径和本机工作目录。PowerShell 7 示例如下。
 
 ```powershell
 $py = '.\.venv\Scripts\python.exe'
@@ -54,14 +56,14 @@ $txt = "$dir\anchor.txt"
 if ($LASTEXITCODE) { throw '生成中断，请读上方错误信息。' }
 $plans = @(Get-ChildItem "$work\plans\ep*.json" | Sort-Object Name | ForEach-Object FullName)
 & $py -m studio.series_mix --work $work --out $mix --uvr $uvr @plans
-if ($LASTEXITCODE) { throw '请按实测时长调整稿件。' }
+if ($LASTEXITCODE) { throw '请检查录音、混音日志和输出目录。' }
 $episodes = @(Get-ChildItem $mix -Directory | Sort-Object Name | ForEach-Object FullName)
 & $py -m studio.series_report --work $work --ref $ref --holdout $hold --cam $cam --asr "$asr\model.int8.onnx" --tokens "$asr\tokens.txt" --out "$dir\review.json" @episodes
 ```
 
 以上通配符适用于第一次运行的空工作区。改稿后选择控制台本次打印的 `Plan` 文件，给新混音和报告另起名字。未改变的段落会重用，分段原音、对应参数和结束标记都要通过检查。`profile.json` 固定参考、转写、模型清单、种子、加速选项与解码参数，`runtime.json` 核实实际 GPU 环境。合成每个新段落均从原参考开始。已缓存的全部段落可以直接还原计划，无需加载 GPU。
 
-`mix.json` 用 24 kHz 的起止采样表示真实段落时间。剪辑版的采样位置乘二即可。`review.json` 中 `windows` 每 5 秒开始一个长 10 秒的窗口，偶数索引组成九个独立窗口。`parts` 里有自动回读及其差异、速度、实际后端和结束标记。专业词、句尾、切点和最低分位置要回听，自动转写有同音误识。
+`mix.json` 用 24 kHz 的起止采样记录段落时间。剪辑版的采样位置乘二，30 fps 总帧数为 `samples / 800`。`review.json` 每 5 秒取一个 10 秒窗口，最后一个窗口覆盖到片尾。不足 10 秒用整段，独立窗口不足两个时，相邻和首尾比较为 `null`。`parts` 保留自动回读差异、速度、实际后端和结束标记。专业词、句尾、切点和最低分位置要回听。
 
 ## 下一集
 
@@ -76,7 +78,7 @@ $episodes = @(Get-ChildItem $mix -Directory | Sort-Object Name | ForEach-Object 
 
 ### 每集运行
 
-1. 把新稿保存为 `ep04.txt`，UTF-8 编码，一行一个完整段落。先按[第一集](ep01.txt)的篇幅写 7 段，每行含标点最多 165 字符。下次改用 `ep05.txt`，依次类推。
+1. 把新稿保存为 `ep04.txt`，UTF-8 编码，一行一个完整段落。可用一段或多段，每行含标点最多 165 字符。长段在自然停顿处分行。下次改用 `ep05.txt`，依次类推。
 2. 在仓库根目录打开 PowerShell，按本机情况更改下面的路径。选择已听审的 EP02 文件夹作对照。它必须有原始目录名、两份 WAV 和 `mix.json`，工作目录里需保留对应的 `plans`、`cache` 与 `media`。如有多版 EP02，请直接将 `$baseline` 指向选定目录的绝对路径。
 
 ```powershell
@@ -97,7 +99,8 @@ if ($LASTEXITCODE) { throw '请根据提示复核配置、稿件或输出目录�
 
 ### 听完再交付
 
-- 看新集的 `tempo`，前三集均为 `1.0`。希望保持原速时，七段修剪后合计短于 86.08 秒可增加完整算例，长于 88.36 秒可删掉重复解释。改完重跑，未改段落自动复用。
+- 新混音保持原速。片首留 60 毫秒，段间留 320 毫秒，进入最后一段前多留 100 毫秒。保留末段到最后一个采样，再留 600 毫秒，最后向上补齐不足一帧。若结论读不完，按实际需要为 `studio.series_next` 或 `studio.series_mix` 增加 `--tail-ms 1200` 等参数，另选 `--out`。可复用原录音。
+- 从最后一个转折正常速度听到结束。答案是否回应了开头？最后一个字和尾音是否完整？剪进视频后，最后一屏能否读完、动作能否落定？句子本身缺字就补录，结论没讲完先改稿。只有读图时间不足时才延长停留。
 - 先听 EP02 和新集各自的开头、中段和结尾，再按 `flags`、`scores.weakest_start_s` 和 `parts` 里的回读差异定位数字、单位、句尾和接缝。最后完整听一遍，确认音色、语气和内容。`cross` 里的 `all_pairs.mean` 可与[本次三组结果](README.md#跨集比较)对照。
 - 自动报告保留 `PENDING_HUMAN`。听审后另存集号、日期、结论以及 `Get-FileHash -Algorithm SHA256` 得到的 `video-48k.wav` 校验值。需要核对本次三集时，用[听审记录](measurements.json)里的 `listening_review.video_48k_sha256`。自备录音产生的文件会有自己的校验值。
 
@@ -107,9 +110,11 @@ if ($LASTEXITCODE) { throw '请根据提示复核配置、稿件或输出目录�
 
 技术试稿的概念依据见[自回归生成与键值缓存](https://huggingface.co/docs/transformers/en/cache_explanation)和[输入处理、生成与显存带宽](https://developer.nvidia.com/blog/demystifying-ai-inference-deployments-for-trillion-parameter-large-language-models/)。第一集数字为说明带宽上限的假设算例，未做产品性能测试。
 
-## 验证范围
+## 旧版三集样片的验证范围
+
+以下记录对应[原版](https://github.com/AIwork4me/VoiceDesignStudio/tree/610dd1bb271181c2ac217810f9647526feafa0d9)。新混音会按实录重排，只复用分段录音。旧的混音仍可直接用于报告和对照。
 
 - 三篇原创讲稿均在本机运行过，21 个分段全部正常结束。重新启动后，两个独立试读段各做了两次无缓存复测。整集复用缓存测试中，EP02、EP03 再次导出的 48 kHz 文件分别与原交付文件逐字节相同。用 `studio.series_next` 以 EP02 为基准重做 EP03 检查，81 对窗口均值仍为 0.8441。
 - 用工作室正式音频环境运行 `python -m unittest discover -s tests -t . -v`，46 项中通过 42 项，含系列流程的 10 项。另 4 项依赖完整向导录音，旧测试目录停在候选阶段，不能用于这些检查。工作室浏览器测试、Ruff 代码检查与格式检查通过。
-- 仅核对代码与这次的模型版本、采样参数、分段字数和时间分配是否一致，可运行 `python -m unittest tests.test_series.NarratorTests.test_published_series_recipe`。此项使用公开记录，无需 GPU 或录音。
+- 仅核对代码与这次的模型版本、采样参数、分段字数和历史片长是否一致，可运行 `python -m unittest tests.test_series.NarratorTests.test_published_series_recipe`。此项使用公开记录，无需 GPU 或录音。
 - 测试范围限于本次设备、模型和稿件。未做第三方盲听、跨设备复现、长系列或另一场录音的独立验证。

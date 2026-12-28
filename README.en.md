@@ -15,14 +15,14 @@
 
 Play the MP3s without installing anything. Use the 24 kHz mono WAVs for production and cloning.
 
-**A consistent male voice across episodes**　The [three-episode case study](voice-gallery/male-engineers/series/) covers fixed reference audio, paragraph edits and comparisons with EP02. All three tracks ran exactly 90 seconds at the original speed and the listener was satisfied with each voice performance. The [production guide](voice-gallery/male-engineers/series/RUN.md) is in Chinese and requires a local recording you have permission to use.
+**A consistent male voice across episodes**　The [three-episode case study](voice-gallery/male-engineers/series/) covers fixed reference audio, paragraph edits and comparisons with EP02. Each of those recordings lasted 90 seconds. New mixes keep the recorded pace and allow time for the closing thought. The [production guide](voice-gallery/male-engineers/series/RUN.md) is in Chinese and requires a local recording you have permission to use.
 
 ## Choose a starting point
 
 | Goal | Chinese UI path | Model |
 | --- | --- | --- |
 | Give this engineer your script | **我的声音 → 用这条样音新建试读**. Paste only the new body | Base |
-| Make a 90-second explainer | **我的声音 → 用三段示例试读**. Keep **分段讲解** checked and replace each idea | Base |
+| Narrate a technical explainer | **我的声音 → 用三段示例试读**. Keep **分段讲解** checked and replace each idea | Base |
 | Create a different speaker | **新建声音 → 描述声音 → 生成 3 个声音** | VoiceDesign for casting, Base for new scripts |
 
 ![The opening and complete narration side by side in the Studio](docs/images/narration.png)
@@ -42,7 +42,7 @@ Setup prepares Python 3.12 and ROCm 10.2, checks the GPU and opens [the Studio](
 
 In [860M paired testing](https://github.com/AIwork4me/Qwen3-TTS-ROCm/tree/main/research/QTT-GRAPH-1.1/strict-860m), Base matched output in 53/53 pairs and met all checks in 51/53. Casting avoids the path that diverged. Checks cannot guarantee bit identity on every new input or a steady 3× speedup.
 
-## One voice across a 90-second video
+## Keep the voice consistent through the last line
 
 1. Keep the original 14.48-second opening and check its spoken transcript. Confirm all three listening items.
 2. Use one line per idea. Here the listener imagines brightening a photo, learns how pixels work independently and then looks for the brightest pixel. Long blocks split at punctuation.
